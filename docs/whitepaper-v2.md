@@ -1,8 +1,8 @@
 # ZOKA QUANTIC
 
-## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.7 (Design Draft)
+## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.8 (Design Draft)
 
-**Status:** Design draft, revised on 27 November 2026 against the source code. **Zoka Quantic**
+**Status:** Design draft, revised on 7 December 2026 against the source code. **Zoka Quantic**
 is a blockchain with zero-knowledge proofs and private payments by default. Its private pool
 is post-quantum by design: spends are proven with hash-based STARKs, notes are encrypted with
 X-Wing, and nodes and checkpoints sign with ML-DSA-65. It has two separate networks, each
@@ -610,8 +610,8 @@ concern does not carry over to Zoka Quantic.
 
 Checkpoints say "at height H, the canonical block is this hash". The network has three
 authority keys, on the team's PC and on two servers, and a checkpoint counts when two of them
-sign it. One is signed every 30 blocks, six blocks below the tip, while the network confirms
-that tip. Nodes carry the public keys compiled in and do not follow any branch that
+sign it. Every block is signed once three more are on top of it, while the network confirms
+that tip, so, with two agreeing authorities online, a payment is typically final about six minutes after its first block. Nodes carry the public keys compiled in and do not follow any branch that
 contradicts the latest valid checkpoint, even one with more work. This prevents forks below
 the checkpoint caused by old or faulty clients, a network partition, or someone with more hash
 power trying to rewrite history.

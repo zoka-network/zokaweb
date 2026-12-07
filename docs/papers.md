@@ -1,6 +1,6 @@
 # Published paper sources
 
-Revised **27 November 2026**, version **2.7**. ZOKA QUANTIC is the blockchain:
+Revised **7 December 2026**, version **2.8**. ZOKA QUANTIC is the blockchain:
 zero-knowledge proofs and private payments by default. On Quantic Testnet v3,
 live since 11 November 2026 and upgraded without restarts (proof v4 from block
 10,000), the private pool is post-quantum by design: STARK spend proofs, X-Wing
@@ -39,6 +39,5 @@ Review rendered pages, headings, status notices and emission figures before
 publishing. The mining schedule is 12 * 1,051,200 + 6 * 897,600 = 18,000,000
 ZKA; adding the 5,000,000 public team allocation yields the 23,000,000 cap.
 
-Remaining protocol work includes smaller proofs, the Android wallet on the
-STARK pool with measurements on phones, support for mining-pool software and
-external review. STARKs use no trusted setup; no ceremony is part of this plan.
+Further work includes proof performance on mobile hardware, support for
+mining-pool software and external review. STARKs use no trusted setup; no ceremony is part of this plan.
