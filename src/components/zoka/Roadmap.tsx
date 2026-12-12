@@ -1,8 +1,7 @@
 import { Check } from "lucide-react";
 
 // The roadmap page of Docs (#docs/roadmap): what is done, then 2027 and 2028
-// in order, without dates. The only target is the mainnet's, and it waits for
-// the external review.
+// in order, without dates. The only date is the mainnet's: February 2027.
 
 interface Stage {
   year: string;
@@ -31,11 +30,11 @@ const stages: Stage[] = [
     year: "2027",
     status: "Next, in order",
     items: [
-      "Mining pools: Monero pool software and a pool tab in ZSilent",
-      "External review and a testnet bug bounty",
       "Formats frozen on the testnet, reached by upgrades, not restarts",
+      "Mining pools: Monero pool software and a pool tab in ZSilent",
+      "A bug bounty: the network reviewed by its team and its users",
     ],
-    mainnet: { name: "Zoka Quantic Mainnet", target: "Target: Q4 2027, once the external review passes" },
+    mainnet: { name: "Zoka Quantic Mainnet", target: "Target: February 2027" },
   },
   {
     year: "2028",
@@ -45,7 +44,6 @@ const stages: Stage[] = [
       "Team checkpoints retired as the network grows",
       "Metadata privacy: Dandelion++ relay and better Tor (always optional)",
       "Payment proofs and a payments API for merchants",
-      "A second review: the post-quantum soundness of the proof",
       "Proof aggregation as a network upgrade, once recursion is practical on an ordinary PC",
       "An iOS wallet as adoption grows; hardware wallet research",
     ],
@@ -56,8 +54,8 @@ const Roadmap = () => (
   <>
     <p>
       Testnet v3 already runs the post-quantum private pool, and it changes through network upgrades without restarting
-      the chain. Next come open mining and an external review; the mainnet launches only when that
-      review passes, and it never restarts.
+      the chain. The mainnet launches in February 2027 with the same protocol, and it never restarts either: it
+      changes through upgrades too.
     </p>
     <ol className="road" aria-label="Roadmap">
       {stages.map((stage) => (
@@ -92,7 +90,7 @@ const Roadmap = () => (
         </li>
       ))}
     </ol>
-    <p className="road-note">Order, not dates: an item moves if the review or the network needs it.</p>
+    <p className="road-note">Order, not dates, except the mainnet's: an item moves if the network needs it.</p>
   </>
 );
 

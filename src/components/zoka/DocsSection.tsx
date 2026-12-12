@@ -164,7 +164,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
       <p>Every release, from 5.1.0 and ZKAPriv 4.0.1 on, also publishes <code>SHA256SUMS.txt.sig</code>: a signature of the checksum list made with Zoka's release key, with Ed25519 and ML-DSA-65 at once. Both halves must verify, so forging it requires breaking both. The release key's fingerprint:</p>
       <Code>{RELEASE_KEY_FINGERPRINT}</Code>
       <p>OpenSSL 3.5 or later checks each half without any Zoka software; Git for Windows includes it. The <External href={RELEASE_VERIFICATION}>step-by-step guide</External> has the commands and the public keys. From 5.1.1 on, <code>zoka release verify SHA256SUMS.txt</code> also checks it, with the key compiled into the binary.</p>
-      <p>Windows binaries are not code-signed with Authenticode yet. A matching checksum and signature show that your file is the one the team published; they are not an independent security audit or a guarantee that software has no bugs.</p>
+      <p>Windows binaries are not code-signed with Authenticode yet. A matching checksum and signature show that your file is the one the team published.</p>
     </>,
   },
   {
@@ -286,7 +286,7 @@ const DocsSection = ({ topic }: { topic?: string }) => {
       <div className="grid gap-4 sm:grid-cols-2">{papers.map((paper) => <a className="paper-card" key={paper.name} href={paper.href} target="_blank" rel="noopener noreferrer">
         <FileText size={23} aria-hidden="true" /><span className="card-label">{paper.version}</span><h4>{paper.name}</h4><p>{paper.description}</p><span className="text-link">Read PDF <ArrowUpRight size={15} aria-hidden="true" /></span>
       </a>)}</div>
-      <p className="mt-4 text-xs">Revised 7 December 2026. Protocol descriptions and security assumptions are subject to external review.</p>
+      <p className="mt-4 text-xs">Revised 12 December 2026.</p>
     </div>
   </div>;
 };
