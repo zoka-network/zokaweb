@@ -49,7 +49,7 @@ describe("the home", () => {
     expect(within(nav).queryByText("Tokenomics")).toBeNull();
   });
 
-  it("shows the roadmap in Docs, in order, without dates but the mainnet's target", () => {
+  it("shows the roadmap in Docs, in order, without dates but the mainnet's", () => {
     const docs = openDocs("roadmap");
     expect(within(docs).getByRole("heading", { level: 3, name: "Roadmap" })).toBeInTheDocument();
     expect(within(docs).getByText("Project · Zoka Quantic")).toBeInTheDocument();
@@ -57,11 +57,13 @@ describe("the home", () => {
     const years = within(roadmap).getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
     expect(years).toEqual(["2026", "2027", "2028"]);
     expect(within(roadmap).getByText("Zoka Quantic Mainnet")).toBeInTheDocument();
-    expect(within(roadmap).getByText("Target: Q4 2027, once the external review passes")).toBeInTheDocument();
+    expect(within(roadmap).getByText("Target: February 2027")).toBeInTheDocument();
     expect(within(roadmap).getByText("Team checkpoints retired as the network grows")).toBeInTheDocument();
     expect(within(roadmap).getByText(/An iOS wallet as adoption grows/)).toBeInTheDocument();
-    // No other quarter or month is promised.
-    expect(roadmap.textContent).not.toMatch(/Q[1-3] 20|January|February|March|April|May|June|July|August|September|October|November|December/);
+    // No other quarter or month is promised, and nothing waits for an outside review.
+    const others = (roadmap.textContent ?? "").replace("Target: February 2027", "");
+    expect(others).not.toMatch(/Q[1-4] 20|January|February|March|April|May|June|July|August|September|October|November|December/);
+    expect(others).not.toMatch(/external review|audit/i);
   });
 
   it("splits the 23,000,000 ZKA in Docs exactly as the node issues them", () => {

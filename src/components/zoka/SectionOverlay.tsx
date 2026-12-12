@@ -129,8 +129,8 @@ const content: Record<SectionKey, { eyebrow: string; title: React.ReactNode; bod
                   zero-knowledge cryptography, reviewed constructions and open code is so that
                   you do not have to take my word for anything. Verify the proofs. Audit the
                   circuits. Run a node. If ZOKA only works because you trust Natosh Zoka,
-                  then ZOKA has already failed. Zoka Quantic needs no trusted setup, but it
-                  still requires independent review.
+                  then ZOKA has already failed. Zoka Quantic needs no trusted setup, and its
+                  code is open for anyone to check.
                 </>
               ),
             },
@@ -141,9 +141,9 @@ const content: Record<SectionKey, { eyebrow: string; title: React.ReactNode; bod
                 <>
                   ZOKA will not protect you from a global passive adversary that watches
                   every wire on Earth. It will not save you if you reuse addresses across
-                  your real identity. Its private pool is post-quantum by design; an
-                  external review still has to confirm how its proofs hold against a
-                  quantum computer. I will not promise
+                  your real identity. Its private pool is post-quantum by design: its
+                  proofs rest on hash functions, not on the elliptic curves a quantum
+                  computer would break. I will not promise
                   perfection, because perfect privacy is a marketing word, not a
                   cryptographic one. What I promise is the strongest privacy I know how to
                   ship, with the limits written down in plain text — not buried in a

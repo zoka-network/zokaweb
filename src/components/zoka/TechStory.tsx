@@ -21,12 +21,12 @@ interface Chapter {
   body: string;
   pills: ReactNode;
   visual: ReactNode;
-  /** What stays public or unreviewed, said next to the link. */
+  /** What stays public, or where it runs, said next to the link. */
   note: string;
 }
 
 const PQ = "Post-quantum technology";
-const TESTNET_NOTE = "Running on Quantic Testnet v3 · external review pending";
+const TESTNET_NOTE = "Running on Quantic Testnet v3";
 
 const chapters: Chapter[] = [
   {
