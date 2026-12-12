@@ -24,6 +24,7 @@ const stages: Stage[] = [
       "Signed releases: Ed25519 + ML-DSA-65, checkable with OpenSSL",
       "Zoka's own relays, with n0's as a fallback",
       "An exchange kit: integrated deposit addresses and a JSON-RPC wallet server",
+      "Blocks that pay up to 64 addresses, the base for mining pools, from block 25,000",
     ],
   },
   {

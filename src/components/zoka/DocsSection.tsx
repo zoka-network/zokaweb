@@ -109,6 +109,10 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
       <p><code>3-start-mining.cmd</code> or <code>./zoka-miner.sh mine</code> starts the node with its Stratum server on this computer, and XMRig too when it sits next to the scripts. To run XMRig yourself:</p>
       <Code>{"xmrig -o 127.0.0.1:3333 -u miner -p x -a rx/0"}</Code>
       <p>A login that is not an address, like <code>miner</code>, mines for the wallet the node pays; a published address of your own works too. Each miner receives the full reward for blocks it finds. This is solo mining through a node, not a shared reward pool.</p>
+      <h4>Split each block among several addresses</h4>
+      <p>From block 25,000 one block can pay up to 64 addresses. From version {NODE_VERSION}, a node started with <code>--share-to</code> pays every block found through its Stratum to that list, split by weight, whatever the miner's login: the base for a shared pool. Before block 25,000 the first address takes the whole block. The mining scripts pay one wallet, so start the node yourself, without <code>--mine-to</code>:</p>
+      <Code>{"zoka quantic-pq-node serve --network testnet --db pool/db --identity pool/node.identity \\\n  --stratum 127.0.0.1:3333 --share-to zqtest2…:3 --share-to zqtest2…:1"}</Code>
+      <p>Set <code>ZOKA_PQ_PASSWORD</code> first: it encrypts the node identity. Weights are whole numbers; here one address receives three quarters of each block and the other one quarter. Each share is a private note of its own and matures after 60 blocks, like any reward.</p>
       <h4>Another computer on the same network</h4>
       <p>Turn on <strong>Accept miners from my local network</strong> in ZSilent's Stratum section; the CLI Stratum listens on its own computer only. Replace <code>127.0.0.1</code> with the node computer's LAN IP and permit the Stratum port on the private-network firewall. Each miner can log in with its own published address. A remote miner outside your LAN needs a reachable server address; a LAN IP is not a public pool address.</p>
       <p>If port 3333 is already in use, stop the other Stratum instance or choose another CLI port:</p>
@@ -121,6 +125,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
     body: <>
       <p>ZSilent runs a full node alongside your wallet. The CLI miner runs one too. Both validate blocks locally. Nodes talk over QUIC with iroh, with hybrid X25519MLKEM768 TLS and an ML-DSA-65 signature on every connection. Zoka's relays (relay1 and relay2.zoka.network, with n0's as a fallback) let nodes behind NAT reach each other, so you do not open router ports.</p>
       <p>Node {NODE_VERSION} and ZSilent {ZSILENT_VERSION} include two always-on server seeds with fixed public addresses. New nodes can reach them directly even while the team's PC is off. Seed2 also serves Tor mode through its onion address. The servers share a provider and data center, so independent operators still matter. A checkpoint counts only when two of the three authority keys sign it: the team's PC and the two servers.</p>
+      <p>Update to node {NODE_VERSION} or ZSilent {ZSILENT_VERSION} before block 25,000. From that block a block can pay several addresses; an older node refuses the first one and stays behind. The update keeps your wallet and your chain.</p>
       <Steps>
         <li>Start ZSilent or the CLI node. A new node finds the network through the seeds built into the release, pinned by their endpoint id and key fingerprint, and learns more peers from them.</li>
         <li>Watch peers, height and synchronization on the dashboard or in <strong>Node</strong>, which also shows the latest checkpoint and your node's identity. In the CLI, run the <code>status</code> command.</li>
@@ -195,7 +200,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
     id: "exchanges", title: "For exchanges", summary: "Deposits by customer code and withdrawals that are never paid twice.",
     body: <>
       <p>An exchange runs its own node and a wallet server next to it: <code>zoka quantic-pq-wallet-rpc</code>, a JSON-RPC 2.0 server on loopback with a bearer token. Each customer gets an <strong>integrated address</strong> (<code>zqtesti2…</code>): the exchange's address with that customer's code inside. The payer's wallet writes the code into the encrypted memo, so it cannot be forgotten. ZSilent, ZKAPriv, the web wallet and the command line pay these addresses.</p>
-      <p>Withdrawals carry a <code>request_id</code>: retrying a call returns the same withdrawal, never a second payment. A deposit is final when the team's signed checkpoints cover it. The same software and methods will run on the mainnet; only <code>--network</code> changes.</p>
+      <p>Withdrawals carry a <code>request_id</code>: retrying a call returns the same withdrawal, never a second payment. A deposit is final when the team's signed checkpoints cover it. The same software and methods will run on the mainnet; only <code>--network</code> changes. Update the exchange's node to {NODE_VERSION} before block 25,000, or it stops at the first block that pays several addresses.</p>
       <div className="flex flex-wrap gap-5"><External href={EXCHANGE_GUIDE}>Exchange integration guide</External></div>
     </>,
   },
