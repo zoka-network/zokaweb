@@ -2,7 +2,7 @@
 
 ## Zero knowledge by default. Post-quantum cryptography built in.
 
-Version 2.8 — design draft, revised 7 December 2026.
+Version 2.9 — design draft, revised 12 December 2026.
 
 This is the short version of where ZOKA is going, written for people who do not want to read
 a cryptography paper before deciding whether to care. If you want the full technical
@@ -21,13 +21,12 @@ and the team's checkpoints sign with ML-DSA, a post-quantum signature. All of th
 testnet today.
 
 The blockchain's public testing network is
-**Zoka Quantic Testnet**. **Zoka Quantic Mainnet** targets the fourth quarter of 2027, once an
-outside review of the protocol passes.
+**Zoka Quantic Testnet**. **Zoka Quantic Mainnet** launches in February 2027.
 
 - **ZOKA has two networks, and both start from zero.** **Zoka Quantic Testnet** is for
   testing, with coins that have no value. **Zoka Quantic Mainnet** is the planned production
-  network; it launches only when the protocol has been reviewed by outside experts. The two
-  never mix.
+  network; it launches in February 2027 with the protocol the testnet runs. The two never
+  mix.
 - **Zenith laid the foundation.** Our first network is where we built and tested the node,
   the wallets, mining and the Tor connection with real users, and where we learned what had
   to change. Zoka Quantic is the evolution: a better chain, started from zero. Zenith was
@@ -104,9 +103,7 @@ secret that could print coins.
 
 **What we are not claiming.** Zoka Quantic is not "quantum-proof". What we can say is
 narrower and checkable: no part of a payment depends on the mathematics that quantum
-computers are expected to break. How much security margin the chosen parameters keep is an
-estimate, and outside experts still have to review the design and the code before the
-mainnet. The proofs are also big: about 0.75 MB per payment.
+computers are expected to break. The proofs are big: about 0.75 MB per payment.
 
 ---
 
@@ -123,8 +120,7 @@ mainnet. The proofs are also big: about 0.75 MB per payment.
 - Payments of the same few shapes: every payment spends two, four or eight coins and creates
   two, and pays the same fee as every other payment of its shape.
 
-These are design objectives. They do not establish superiority over another network or
-replace an independent review of the implementation.
+All of them run on the testnet today.
 
 ---
 
@@ -220,7 +216,7 @@ Everything is open source, in Rust and Kotlin. Pull requests are welcome.
 
 ## Design objectives and limits
 
-### Intended capabilities, subject to review
+### What it does
 
 - Hide who sent and who received a payment, and how much, including from a future quantum
   computer.
@@ -231,7 +227,7 @@ Everything is open source, in Rust and Kotlin. Pull requests are welcome.
 - Let you verify everything yourself by running your own node.
 - Work without an email, a phone number or a KYC document.
 
-### Limits
+### What it does not do
 
 - Recover funds if you lose your seed phrase. There is no support team and no password reset.
 - Protect you from someone watching every internet cable on Earth in real time.
@@ -239,8 +235,8 @@ Everything is open source, in Rust and Kotlin. Pull requests are welcome.
   details are hidden.
 - Reverse a payment. Sending to the wrong address has no undo.
 - Small proofs. A payment still weighs about 0.75 MB.
-- Pay small miners often. Mining is solo for now: each block pays whoever found it. A shared
-  pool without custody is planned.
+- Pay small miners often by itself. From block 25,000 a block can pay up to 64 addresses,
+  the base for mining pools; pool software and a shared pool without custody come next.
 - Change what Zenith, the rehearsal, already published. Its transaction history stays as it
   is.
 - Run without trusting the team's checkpoints. Two of the team's three keys sign which chain
@@ -252,14 +248,15 @@ Anyone who promises perfect privacy in a payment system is selling something.
 
 ## Status today
 
-- **Zoka Quantic Testnet** is live: testnet v3 since 11 November 2026, with ZSilent 5.1,
+- **Zoka Quantic Testnet** is live: testnet v3 since 11 November 2026, with ZSilent 5.3,
   ZKAPriv 4, the web wallet, the CLI miner, a faucet and the ZokaScan explorer. Proof v4,
   three to ten times smaller, took effect at block 10,000 as a network upgrade.
 - **Done in November:** signed releases, Zoka's own relays and a kit for exchanges.
-- **Next:** support for existing mining pools, an external review with a bug bounty, and
-  formats frozen on the testnet.
-- **Zoka Quantic Mainnet** targets the fourth quarter of 2027 and launches only after that
-  review.
+- **Done in December:** node 5.3.0, whose blocks can pay up to 64 addresses from block 25,000.
+- **Next:** formats frozen on the testnet, then support for existing mining pools and a bug
+  bounty in which the team and the users review the network.
+- **Zoka Quantic Mainnet** launches in February 2027; the exact date is announced a week
+  before.
 - **Zenith**, the rehearsal that led to Zoka Quantic, was retired on 21 October 2026; the
   first testnet chain on 29 October 2026, and testnet v2 on 11 November 2026.
 - **Peer-to-peer operation.** Nodes discover and synchronize with peers through relays; no

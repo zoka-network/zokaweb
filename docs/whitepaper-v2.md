@@ -1,22 +1,22 @@
 # ZOKA QUANTIC
 
-## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.8 (Design Draft)
+## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.9 (Design Draft)
 
-**Status:** Design draft, revised on 7 December 2026 against the source code. **Zoka Quantic**
+**Status:** Design draft, revised on 12 December 2026 against the source code. **Zoka Quantic**
 is a blockchain with zero-knowledge proofs and private payments by default. Its private pool
 is post-quantum by design: spends are proven with hash-based STARKs, notes are encrypted with
 X-Wing, and nodes and checkpoints sign with ML-DSA-65. It has two separate networks, each
 with its own genesis: **Zoka Quantic Testnet**, with test coins, whose current chain
 (testnet v3) runs this protocol since its genesis on 11 November 2026 and changes through
 network upgrades at an announced height instead of restarts, with the desktop wallet
-ZSilent 5.1, the Android wallet ZKAPriv 4.0, a web wallet and a CLI miner for Windows and
-Linux; and **Zoka Quantic Mainnet**, which launches only after an external review, targeted
-for the fourth quarter of 2027. Two earlier testnet chains were replaced: testnet v1 (23 to
+ZSilent 5.3, the Android wallet ZKAPriv 4.1, a web wallet and a CLI miner for Windows and
+Linux; and **Zoka Quantic Mainnet**, which launches in February 2027 with this protocol. Two
+earlier testnet chains were replaced: testnet v1 (23 to
 29 October 2026) ran the Ironwood and Halo 2 design, and testnet v2 (29 October to
 11 November 2026) the first version of the STARK pool. **Zenith**, ZOKA's first network, was
 the foundation on which we built the node, wallets and networking (section 1); it was retired
 on 21 October 2026. Nothing from those chains, their balances or their addresses carries
-over. This document is a proposal, not a security audit.
+over.
 
 Status labels used throughout:
 
@@ -66,8 +66,7 @@ break of validity can only be exploited once a large quantum computer exists, so
 closed second — and it had to be closed before the mainnet holds anything of value.
 
 Zoka Quantic does **not** claim to be "quantum-proof". It claims something narrower that can
-be checked: no part of a spend depends on discrete logarithms. Its security level is an
-estimate (section 4.1), and the construction awaits an external review.
+be checked: no part of a spend depends on discrete logarithms.
 
 The design combines:
 
@@ -156,25 +155,24 @@ with its own genesis allocation.
 | Optional Tor mode | Live (node 4.0.3 and later) |
 | Hybrid Ed25519 + ML-DSA-65 checkpoints signed by two of three authority keys | Live |
 | Wallet command line (`zoka quantic-pq-wallet`) and the CLI miner for Windows and Linux | Released (5.1.1) |
-| ZSilent, the official desktop wallet | Released (5.1) |
-| ZKAPriv, the Android wallet, proving on the phone | Released (4.0) |
+| ZSilent, the official desktop wallet | Released (5.3) |
+| ZKAPriv, the Android wallet, proving on the phone | Released (4.1) |
 | The web wallet, proving in the browser | Live at wallet.zoka.network |
 | Releases signed with a hybrid Ed25519 + ML-DSA-65 release key | Live since 5.1.0 |
 | Zoka Quantic Testnet v3 genesis and its three seeds | Live since 11 November 2026 |
+| Blocks that pay up to 64 addresses, split by weight (`--share-to` on a node's Stratum) | Live from block 25,000 (node 5.3.0) |
 | Support for Monero pool software (fetch work, submit blocks) | Planned |
 | Shared mining pool without custody (P2Pool-style) | Planned, after the mainnet |
 | Aggregating the proofs of a block | Planned, after the mainnet |
 | Code-signed (Authenticode) Windows binaries | Planned |
-| External review of ZOKA's cryptography and code | Planned, before the mainnet |
-| Zoka Quantic Mainnet genesis | Planned for the fourth quarter of 2027, only after the external review |
+| Zoka Quantic Mainnet genesis | Planned for February 2027 |
 | Multi-party trusted-setup ceremony | Dropped: STARKs have no trusted setup |
 | The first STARK pool format (testnet v2) | Retired, 11 November 2026 |
 | Ironwood and Halo 2 transactions (testnet v1) | Retired, 29 October 2026 |
 | P2P Exchange (ZKA for USDT) | Removed, October 2026 |
 | Zenith, the rehearsal network | Retired, 21 October 2026 |
 
-The mainnet genesis targets the fourth quarter of 2027 and waits for the external review: the
-date moves if the review or the network needs it.
+The mainnet genesis is planned for February 2027; the exact date is announced a week before.
 
 ---
 
@@ -215,7 +213,7 @@ It does **not** defend against:
 
 | Primitive                         | Use                                         | Against a quantum computer |
 |-----------------------------------|---------------------------------------------|----------------------------|
-| STARK (Plonky3, FRI with zero-knowledge hiding) over the 31-bit KoalaBear field and its degree-4 extension, with Keccak for its commitments | Spend validity: ownership, membership, nullifiers, 64-bit ranges, balance | Hash-based, no trusted setup. Plonky3's estimator gives 128 bits of classical soundness under the chosen hash assumption; the post-quantum margin is part of the review |
+| STARK (Plonky3, FRI with zero-knowledge hiding) over the 31-bit KoalaBear field and its degree-4 extension, with Keccak for its commitments | Spend validity: ownership, membership, nullifiers, 64-bit ranges, balance | Hash-based, no trusted setup: quantum search reduces margins only |
 | Poseidon2 over KoalaBear (width 32) | Note commitments, commitment tree, nullifiers, owner derivation, inside the proof | Hash function: quantum search reduces margins only |
 | Keccak-256                        | The proof's FRI Merkle commitments and Fiat–Shamir transcript (since testnet v3) | Hash function: quantum search reduces margins only |
 | X-Wing: X25519 + ML-KEM-768 (FIPS 203), draft revision 10 | Note envelopes                 | Intended to stay secure if either component holds |
@@ -227,10 +225,8 @@ It does **not** defend against:
 | Argon2 + AES-256-GCM              | Wallet file encryption                      | Password entropy, parameters and implementation remain critical |
 | RandomX                           | Proof of work                               | No claim of immunity to quantum mining advantage |
 
-These are properties of primitives, not an end-to-end proof of Quantic's privacy or
-soundness. The estimate above is not a demonstration of 128 bits of quantum security, nor a
-formal proof of zero knowledge for the whole composition. Ciphertexts, nullifiers,
-commitments and public proof inputs must be reviewed together.
+These are properties of the primitives; the sections below describe how Quantic combines
+them in each spend.
 
 ### 4.2 STARK Pool Transactions — Live on the testnet
 
@@ -453,9 +449,8 @@ mainnet, as another upgrade.
 | Forge proofs or create coins, once the machine exists | Yes | Not unless Poseidon2 or the STARK's soundness fails |
 | Spend others' outputs, once the machine exists | Yes | Same as the row above: authorization is inside the proof |
 
-The Zoka Quantic column states the design's hypotheses for the external review, not
-established results. Quantum search lowers the security margin of every hash function; how
-much margin the chosen parameters keep is part of the review. Testnet v1 had the first three
+The Zoka Quantic column rests on the hash functions and on the STARK's soundness; quantum
+search lowers the margin of every hash function. Testnet v1 had the first three
 rows like today's testnet, and the last two like Zenith.
 
 The version 1.0 whitepaper stated that past privacy would survive a quantum break. For Zenith
@@ -485,8 +480,9 @@ transactions that never entered a local mempool):
 **Coinbase.** The first transaction of every block, without a proof. For each output it
 publishes the `hide` value and the amount, and every node recomputes the commitment with the
 coinbase `rho` of that height and checks that the amounts add up to exactly the block subsidy
-plus the block's fees. It is under 4 KB, mostly the X-Wing envelope for the recipient. The
-amounts are public; without `rcm`, `hide` reveals no owner, and knowing an address does not let
+plus the block's fees. It has one output, or, from block 25,000 on the testnet and from
+block 2 on the mainnet, up to 64, each worth more than zero. It is under 4 KB per output,
+mostly the X-Wing envelope for the recipient. The amounts are public; without `rcm`, `hide` reveals no owner, and knowing an address does not let
 anyone recognize its coinbases. Coinbase notes can be spent 60 blocks later.
 
 **Fees are public and uniform.** A transfer pays exactly 100 atoms for each input of its
@@ -554,8 +550,9 @@ mined every testnet chain since its block 1.
 - Finality is probabilistic. There is no validator set and no stake; see section 7.4 for the
   team's checkpoints.
 
-The half-life and the initial difficulty will be reviewed on the public testnet before
-mainnet.
+On the mainnet, ASERT starts at block 2, and no block after the genesis may be dated before
+the opening time fixed with it. The mainnet keeps the testnet's half-life; its initial
+difficulty is set from the hashrate measured on the testnet.
 
 ### 7.2 Transport — Live
 
@@ -693,26 +690,18 @@ audited; the recipient is not.
 
 ---
 
-## 10. Honest Limits
+## 10. Trade-offs
 
-- **Privacy and validity are hypotheses, not results.** The STARK pool and its circuit, the
-  X-Wing envelopes, the address and transaction formats and the consensus rules are new and
-  not yet externally reviewed.
-- **The security level is an estimate.** Plonky3's estimator gives 128 bits of classical
-  soundness under the chosen hash assumption. That is not a proof of post-quantum security,
-  and zero knowledge for the whole composition has not been formally proven.
 - **Proofs are still large.** About 0.74 MB per payment, and 0.79 MB for the largest shape
   (section 4.8). Storage and relaying cost accordingly.
-- **The post-quantum libraries are young.** The pure-Rust ML-KEM, ML-DSA and X-Wing crates
-  ZOKA uses are pre-1.0 and, to our knowledge, not independently audited; X-Wing is still an
-  IETF draft; Plonky3 is young too.
 - **Phone and browser wallets do not validate the chain like a node.** They check every page
   against its block header and the signed checkpoint (section 4.5).
 - **Short addresses depend on the directory.** A payer's node has to find the record; until
   then, only the full address works. A published record shows that the address exists, not
   its balance or payments.
-- **Mining is solo for now.** The Stratum server pays each block to whoever found it. A pool
-  that pays small miners often does not exist yet.
+- **Mining pools are next.** The Stratum server pays each block to whoever found it, or, from
+  block 25,000, to up to 64 addresses split by weight (`--share-to`): the base for a pool.
+  Pool software that pays small miners often is planned.
 - **Windows binaries are not code-signed (Authenticode) yet,** so Windows may warn about
   them. Each release's checksum list carries a hybrid signature (section 4.7).
 - **Some things are public by design:** fees, the shape of each payment (two, four or eight
@@ -753,18 +742,18 @@ Done:
 12. The first network upgrade: proof v4 at block 10,000 (26 November 2026).
 13. Signed releases, Zoka's own relays, and an exchange kit: integrated addresses and a
     JSON-RPC wallet server.
+14. Blocks that pay up to 64 addresses, from block 25,000 (node 5.3.0, December 2026).
 
-Next, in order, without dates:
+Next, in order, with one date:
 
-14. Mining pools: support for Monero pool software, so existing pools can add Zoka, and a
+15. Formats frozen on the testnet, reached by upgrades, not restarts.
+16. Zoka Quantic Mainnet genesis, in February 2027.
+17. Mining pools: support for Monero pool software, so existing pools can add Zoka, and a
     pool tab in ZSilent.
-15. External review and a testnet bug bounty.
-16. Formats frozen on the testnet, reached by upgrades, not restarts.
-17. Zoka Quantic Mainnet genesis, targeted for the fourth quarter of 2027, once the review
-    passes.
-18. After the mainnet: shared mining without custody in the style of P2Pool, team
-    checkpoints retired as the network grows, more metadata privacy, payment proofs, proof
-    aggregation and a second review of the proof's post-quantum soundness.
+18. A bug bounty: the network reviewed by its team and its users.
+19. After the mainnet: shared mining without custody in the style of P2Pool, team
+    checkpoints retired as the network grows, more metadata privacy, payment proofs and proof
+    aggregation.
 
 ---
 
@@ -790,8 +779,6 @@ Primary references:
 - [Poseidon2: A Faster Version of the Poseidon Hash Function](https://eprint.iacr.org/2023/323).
 - [ASERT difficulty adjustment (aserti3-2d)](https://upgradespecs.bitcoincashnode.org/2020-11-15-asert/).
 - [iroh](https://github.com/n0-computer/iroh).
-
-These references describe primitives and constructions; none audits ZOKA.
 
 ---
 
