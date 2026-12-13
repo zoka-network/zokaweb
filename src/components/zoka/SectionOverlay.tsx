@@ -156,9 +156,12 @@ const content: Record<SectionKey, { eyebrow: string; title: React.ReactNode; bod
               title: "No backdoor. The allocation, in the open.",
               body: (
                 <>
-                  Zoka Quantic includes a 5,000,000 ZKA team premine — 21.7% of the
-                  23,000,000 cap, spendable from the first block after genesis without a lock. The amount and the
-                  address are published in each network's genesis. I would rather state this
+                  Zoka Quantic includes a 5,000,000 ZKA premine — 21.7% of the
+                  23,000,000 cap, spendable from the first block after genesis without a lock. It is the
+                  project's treasury: 2,500,000 for development, 1,500,000 for liquidity and 1,000,000 for the
+                  community. Its wallets publish their full view keys, so anyone can read what they hold and every
+                  coin that leaves them. Development keeps 2,000,000 and releases them in 24 monthly steps, which
+                  anyone can check against its wallet. I would rather state this
                   plainly than let anyone discover it. What does not change: there is no{" "}
                   <span className="italic">"compliance"</span> view key the protocol can hand
                   over. Only the user who owns the key can reveal what they received or how

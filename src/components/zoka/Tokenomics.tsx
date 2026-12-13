@@ -13,10 +13,23 @@ const SUPPLY = 23_000_000;
  * monotone lightness, visible steps, light end >= 2:1.
  */
 const parts = [
-  { name: "Team, for development", amount: 5_000_000, when: "Block 1, at genesis · public, spendable from the start", color: "#f4f4f5", ink: "#0a0a0b" },
+  { name: "Premine, the project's treasury", amount: 5_000_000, when: "Block 1, at genesis · three wallets with public view keys", color: "#f4f4f5", ink: "#0a0a0b" },
   { name: "Mining at 12 ZKA per block", amount: 12_614_400, when: "1,051,200 blocks · about 4 years", color: "#a1a1aa", ink: "#0a0a0b" },
   { name: "Mining at 6 ZKA per block", amount: 5_385_600, when: "897,600 blocks · about 3.4 years", color: "#5c5c66", ink: "#fafafa" },
 ];
+
+// How the premine is used (D10 and D11 of the mainnet sheet): three wallets
+// whose full view keys are published, so anyone can read what each holds.
+const treasury = [
+  {
+    name: "Development",
+    amount: 2_500_000,
+    use: "500,000 free at launch for the work and its costs; the other 2,000,000 released in 24 monthly steps of 83,333.33",
+  },
+  { name: "Liquidity", amount: 1_500_000, use: "Markets on exchanges" },
+  { name: "Community", amount: 1_000_000, use: "Rewards for bugs found, grants and contributors" },
+];
+const PREMINE = 5_000_000;
 
 const zka = (value: number) => `${value.toLocaleString("en-US")} ZKA`;
 const share = (value: number) => `${((value / SUPPLY) * 100).toFixed(1)}%`;
@@ -31,8 +44,8 @@ const facts = [
 const Tokenomics = () => (
   <>
     <p>
-      Zoka Quantic has a fixed supply of <strong>23,000,000 ZKA</strong>. 5,000,000 went to the Zoka team at genesis
-      to fund development; the other 18,000,000 can only be mined, block by block, by the people who run the network.
+      Zoka Quantic has a fixed supply of <strong>23,000,000 ZKA</strong>. 5,000,000 were issued at genesis as the
+      project's treasury; the other 18,000,000 can only be mined, block by block, by the people who run the network.
     </p>
     <div className="tk-card">
       <p className="tk-hero">
@@ -86,6 +99,34 @@ const Tokenomics = () => (
         </tbody>
       </table>
     </div>
+    <div className="tk-card">
+      <table className="tk-table">
+        <caption className="sr-only">How the 5,000,000 ZKA of the treasury are used</caption>
+        <thead>
+          <tr>
+            <th scope="col">Treasury</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Share</th>
+            <th scope="col">Use</th>
+          </tr>
+        </thead>
+        <tbody>
+          {treasury.map((wallet) => (
+            <tr key={wallet.name}>
+              <th scope="row">{wallet.name}</th>
+              <td>{zka(wallet.amount)}</td>
+              <td>{Math.round((wallet.amount / PREMINE) * 100)}%</td>
+              <td>{wallet.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The three treasury wallets publish their full view keys. Anyone can read what each one holds and every coin that
+      leaves it, in the explorer's Treasury page or in their own wallet; a view key cannot spend. The circulating
+      supply the explorer reports is what has been issued minus what the treasury holds.
+    </p>
     <ul className="tk-facts">
       {facts.map((fact) => (
         <li key={fact.value}>
@@ -95,8 +136,8 @@ const Tokenomics = () => (
       ))}
     </ul>
     <p className="road-note">
-      These are Quantic Testnet v3's rules, with test coins of no value. Mainnet economics are not final and may
-      follow this model.
+      The mainnet keeps these rules, with ZOKA as its ticker. On Quantic Testnet v3 they run with test coins of no
+      value.
     </p>
   </>
 );

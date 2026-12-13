@@ -69,10 +69,10 @@ describe("the home", () => {
   it("splits the 23,000,000 ZKA in Docs exactly as the node issues them", () => {
     const docs = openDocs("tokenomics");
     expect(within(docs).getByRole("heading", { level: 3, name: "Tokenomics" })).toBeInTheDocument();
-    const rows = within(within(docs).getByRole("table")).getAllByRole("row").slice(1);
+    const rows = within(within(docs).getByRole("table", { name: /are issued/ })).getAllByRole("row").slice(1);
     const parts = rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
     expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
-      "Team, for development",
+      "Premine, the project's treasury",
       "Mining at 12 ZKA per block",
       "Mining at 6 ZKA per block",
     ]);
@@ -83,11 +83,28 @@ describe("the home", () => {
     // Every part of the bar has a name a screen reader can read.
     const segments = within(within(docs).getByRole("group", { name: /Supply split/ })).getAllByRole("img");
     expect(segments.map((seg) => seg.getAttribute("aria-label"))).toEqual([
-      "Team, for development: 5,000,000 ZKA, 21.7%",
+      "Premine, the project's treasury: 5,000,000 ZKA, 21.7%",
       "Mining at 12 ZKA per block: 12,614,400 ZKA, 54.8%",
       "Mining at 6 ZKA per block: 5,385,600 ZKA, 23.4%",
     ]);
-    expect(within(docs).getByText(/Mainnet economics are not final/)).toBeInTheDocument();
+    expect(within(docs).getByText(/The mainnet keeps these rules/)).toBeInTheDocument();
+  });
+
+  it("shows how the premine is used, and that anyone can read the treasury", () => {
+    const docs = openDocs("tokenomics");
+    const table = within(docs).getByRole("table", { name: /treasury are used/ });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
+      "Development",
+      "Liquidity",
+      "Community",
+    ]);
+    const amounts = rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    expect(amounts.map((cells) => cells[0])).toEqual(["2,500,000 ZKA", "1,500,000 ZKA", "1,000,000 ZKA"]);
+    expect(amounts.map((cells) => cells[1])).toEqual(["50%", "30%", "20%"]);
+    // 500,000 at launch and 24 steps of 83,333.33 add up to Development's share.
+    expect(500_000 + 24 * 83_333.33).toBeCloseTo(2_500_000, -1);
+    expect(within(docs).getByText(/publish their full view keys/)).toBeInTheDocument();
   });
 
   it("links straight to Roadmap and Tokenomics from the footer and from Docs", () => {
