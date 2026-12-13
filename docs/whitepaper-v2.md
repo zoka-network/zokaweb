@@ -1,8 +1,8 @@
 # ZOKA QUANTIC
 
-## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.9 (Design Draft)
+## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.10 (Design Draft)
 
-**Status:** Design draft, revised on 12 December 2026 against the source code. **Zoka Quantic**
+**Status:** Design draft, revised on 13 December 2026 against the source code. **Zoka Quantic**
 is a blockchain with zero-knowledge proofs and private payments by default. Its private pool
 is post-quantum by design: spends are proven with hash-based STARKs, notes are encrypted with
 X-Wing, and nodes and checkpoints sign with ML-DSA-65. It has two separate networks, each
@@ -87,7 +87,8 @@ The design combines:
 Consensus is RandomX proof of work (`rx/0`, which XMRig mines unmodified through a Stratum
 server built into the node) with a 120-second target, ASERT difficulty and chain selection
 by accumulated work. The token is **ZKA**, capped at 23,000,000, of which
-5,000,000 are allocated to the team at genesis (section 8).
+5,000,000 are issued at genesis as the project's treasury, in wallets anyone can read
+(section 8).
 
 ---
 
@@ -613,12 +614,17 @@ contradicts the latest valid checkpoint, even one with more work. This prevents 
 the checkpoint caused by old or faulty clients, a network partition, or someone with more hash
 power trying to rewrite history.
 
-This is explicit trust in the team, declared here like the team allocation. The keys decide
+This is explicit trust in the team, declared here like the premine. The keys decide
 which valid chain is canonical. They cannot make an invalid block valid, create coins outside
 the emission schedule or spend anyone's funds: every node still validates every block. One
 lost or leaked key cannot sign a checkpoint alone, and the other two still can. If two leaked,
 an attacker could hold the network on a valid branch of their own until a new binary replaces
 the keys. If signing stopped, the network would continue by accumulated work.
+
+Zoka Quantic Mainnet opens with the same two of three team keys. Within six months of its
+launch, three operators outside the team add their own keys and a checkpoint then needs four
+of six. The change takes effect at an announced height, like any network upgrade, and from
+then on the team cannot sign a checkpoint alone.
 
 ---
 
@@ -629,7 +635,7 @@ the keys. If signing stopped, the network would continue by accumulated work.
 | Symbol                    | ZKA                                           |
 | Decimals                  | 6 (1 atom = 0.000001 ZKA)                     |
 | Maximum supply            | 23,000,000 ZKA                                |
-| Team allocation at genesis | 5,000,000 ZKA (21.7%), spendable from the first block after genesis |
+| Premine at genesis        | 5,000,000 ZKA (21.7%), the project's treasury, spendable from the first block after genesis |
 | Mined supply              | 18,000,000 ZKA                                |
 | Initial block reward      | 12 ZKA                                        |
 | Subsidy reduction         | After 1,051,200 mined blocks (about 4 years at 120 s) |
@@ -640,24 +646,42 @@ Emission schedule:
 
 | Era | Reward  | Blocks    | Mined in era   | Total supply at end of era |
 |-----|---------|-----------|----------------|----------------------------|
-| —   | Genesis | —         | —              | 5,000,000 (team allocation) |
+| —   | Genesis | —         | —              | 5,000,000 (premine)        |
 | 0   | 12 ZKA  | 1,051,200 | 12,614,400 ZKA | 17,614,400 ZKA             |
 | 1   | 6 ZKA   | 897,600   | 5,385,600 ZKA  | 23,000,000 ZKA             |
 
-The genesis block pays the team allocation and no subsidy. The next 1,051,200 blocks pay
+The genesis block pays the premine and no subsidy. The next 1,051,200 blocks pay
 12 ZKA each, the following 897,600 pay 6 ZKA, and the subsidy is zero afterward, about 7.4
 years after genesis at the target block time. Mining can continue for transaction fees; new
 coin issuance ends. The node numbers the genesis as block 1, so the subsidy runs from block 2
 through block 1,948,801.
 
-**On the team allocation.** The version 1.0 whitepaper said "no premine, no founder
-allocation", and Zenith had none. Zoka Quantic has one, and it is stated here plainly:
-5,000,000 ZKA to the team, paid in block 1. Like every coinbase, its amount is public and its
-recipient is hidden. Block 1 itself is fixed in the release binaries by its hash, so a node
-accepts no other block 1: testnet v3's is
-`397714b6a79d7988944bb71e5b869bffadcc7ea4031e323ea4e547a4acace94f`. The allocation is
-spendable from the next block, with no lock-up and no maturity delay. Spending it is as
-private as any other spend.
+**On the premine.** The version 1.0 whitepaper said "no premine, no founder allocation",
+and Zenith had none. Zoka Quantic has one, and it is stated here plainly: 5,000,000 ZKA, paid
+in block 1. Block 1 itself is fixed in the release binaries by its hash, so a node accepts no
+other block 1: testnet v3's is
+`397714b6a79d7988944bb71e5b869bffadcc7ea4031e323ea4e547a4acace94f`. The premine is
+spendable from the next block, with no lock-up and no maturity delay.
+
+The premine is the project's treasury, kept in three wallets:
+
+| Wallet      | Amount        | Use                                                        |
+|-------------|---------------|------------------------------------------------------------|
+| Development | 2,500,000 ZKA | 500,000 at launch for the work and its costs; the other 2,000,000 released in 24 monthly steps of 83,333.33 |
+| Liquidity   | 1,500,000 ZKA | Markets on exchanges                                       |
+| Community   | 1,000,000 ZKA | Rewards for bugs found, grants and contributors            |
+
+Block 1 pays the whole premine to Development, and three payments in the first blocks after
+genesis move the shares of Liquidity and Community and Development's first 500,000. The three
+wallets publish their **full view keys**: anyone can read what each one holds and every coin
+that leaves it, in the explorer's treasury page or in their own wallet. A view key cannot
+spend. Development releases at most 83,333.33 ZKA a month, counted from the first block after
+genesis, and the explorer compares its balance with that schedule. The circulating supply the
+explorer reports is what has been issued minus what the three wallets hold. Coins that leave a
+treasury wallet are spent like any other note, with the same privacy.
+
+These rules apply to Zoka Quantic Mainnet. On the testnet the premine is test coins of no
+value, like all the others.
 
 Block rewards are paid to private notes. Every coinbase amount is public, so emission can be
 audited; the recipient is not.
@@ -686,7 +710,7 @@ audited; the recipient is not.
 | Commitment-tree roots (anchors)         | Anchors for the membership proof                |
 | Note commitments and envelopes          | Needed for validation and for recipients; hiding by construction |
 | The fee                                 | Exact for the shape, the same for everyone (section 6) |
-| Coinbase amounts, including the genesis allocation | So the supply can be audited         |
+| Coinbase amounts, including the premine | So the supply can be audited                   |
 
 ---
 
