@@ -2,7 +2,7 @@
 
 ## Zero knowledge by default. Post-quantum cryptography built in.
 
-Version 2.9 — design draft, revised 12 December 2026.
+Version 2.10 — design draft, revised 13 December 2026.
 
 This is the short version of where ZOKA is going, written for people who do not want to read
 a cryptography paper before deciding whether to care. If you want the full technical
@@ -148,16 +148,24 @@ the rule; perfect protection against every possible observer is not a promise we
 ## The token — ZKA on Zoka Quantic
 
 - There will only ever be **23 million ZKA**.
-- **5 million go to the team when the chain starts**, usable right away. We are saying it
-  plainly because the first version of ZOKA had no such allocation, and you should not have
-  to discover it in a file. This is **21.7% of the total cap**, with no lock-up, paid in the
-  chain's first block, whose amount is public. It is included in the 23 million. On the
-  testnet these are test coins, like all the others.
+- **5 million are a premine, issued when the chain starts.** We are saying it plainly
+  because the first version of ZOKA had none, and you should not have to discover it in a
+  file. This is **21.7% of the total cap**, paid in the chain's first block, whose amount is
+  public. It is included in the 23 million.
+- **The premine is the project's treasury**, in three wallets: **Development** 2.5 million,
+  **Liquidity** 1.5 million for markets on exchanges, and **Community** 1 million for bug
+  rewards, grants and contributors. Development frees 500,000 at launch for the work and its
+  costs, and the other 2 million at most 83,333.33 a month for 24 months.
+- **Anyone can read the treasury.** The three wallets publish their full view keys, which
+  show what each one holds and every coin that leaves it but cannot spend. The explorer has a
+  treasury page that checks Development against its schedule, and it counts as circulating
+  only what has been issued minus what the treasury holds. On the testnet the premine is test
+  coins, like all the others.
 - The other **18 million are mined**: 12 ZKA for **1,051,200 blocks** (12,614,400 ZKA),
   then 6 ZKA for **897,600 blocks** (5,385,600 ZKA). New coin issuance ends roughly
   **7.4 years** after launch at the target block time. Mining can continue for transaction fees.
 - The target is a block every **2 minutes**; actual intervals vary. Newly mined coins
-  require **60 blocks** of maturity (about two hours at that target). The team allocation is
+  require **60 blocks** of maturity (about two hours at that target). The premine is
   spendable from the next block, without that delay.
 - Mining rewards are paid privately. The size of each block reward is public, so anyone can
   check how many ZKA exist at any moment.
@@ -241,6 +249,8 @@ Everything is open source, in Rust and Kotlin. Pull requests are welcome.
   is.
 - Run without trusting the team's checkpoints. Two of the team's three keys sign which chain
   is the canonical one, to prevent forks; those keys cannot create coins or spend yours.
+  Within six months of the mainnet's launch, three operators outside the team add their keys,
+  a checkpoint then needs four of six, and the team can no longer sign one alone.
 
 Anyone who promises perfect privacy in a payment system is selling something.
 

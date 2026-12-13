@@ -1,14 +1,15 @@
 # Published paper sources
 
-Revised **7 December 2026**, version **2.8**. ZOKA QUANTIC is the blockchain:
+Revised **13 December 2026**, version **2.10**. ZOKA QUANTIC is the blockchain:
 zero-knowledge proofs and private payments by default. On Quantic Testnet v3,
 live since 11 November 2026 and upgraded without restarts (proof v4 from block
 10,000), the private pool is post-quantum by design: STARK spend proofs, X-Wing
 note encryption and ML-DSA signatures. Zenith is its retired foundation, and
-testnets v1 and v2 its retired earlier chains; Zoka Quantic Mainnet targets the
-fourth quarter of 2027, after an external review.
+testnets v1 and v2 its retired earlier chains; Zoka Quantic Mainnet launches in
+February 2027 with the same protocol.
 The papers describe end-to-end payment privacy, implementation boundaries and
-their limits. They are not a security audit.
+their limits, and the premine: the project's treasury, in three wallets with
+public view keys.
 
 | Source | Public artifact (stable URL) |
 | --- | --- |
@@ -37,7 +38,9 @@ Local paper links become absolute PDF links so downloaded copies work.
 
 Review rendered pages, headings, status notices and emission figures before
 publishing. The mining schedule is 12 * 1,051,200 + 6 * 897,600 = 18,000,000
-ZKA; adding the 5,000,000 public team allocation yields the 23,000,000 cap.
+ZKA; adding the 5,000,000 premine yields the 23,000,000 cap. The premine is
+split 2,500,000 / 1,500,000 / 1,000,000 (Development, Liquidity, Community).
 
 Further work includes proof performance on mobile hardware, support for
-mining-pool software and external review. STARKs use no trusted setup; no ceremony is part of this plan.
+mining-pool software and a bug bounty in which the team and the users review
+the network. STARKs use no trusted setup; no ceremony is part of this plan.
