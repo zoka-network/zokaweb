@@ -10,6 +10,7 @@ export const WEB_WALLET_REPO = `${REPO_BASE}/zokawallet`;
 export const WEB_WALLET_URL = "https://wallet.zoka.network";
 export const FAUCET_URL = "https://faucet.zoka.network";
 export const FAUCET_REPO = `${REPO_BASE}/zokafaucet`;
+export const POOL_URL = "https://testnet-pool.zoka.network";
 export const ZSILENT_VERSION = "5.4.1";
 export const NODE_VERSION = "5.4.1";
 export const ZKAPRIV_VERSION = "4.2.3";

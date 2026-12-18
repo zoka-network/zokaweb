@@ -1,6 +1,6 @@
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useRef, useState } from "react";
-import { WEB_WALLET_URL } from "./links";
+import EcosystemMenu, { EcosystemMobile } from "./EcosystemMenu";
 
 export type SectionKey = "about" | "tech" | "download" | "explorer" | "docs" | "github";
 
@@ -54,14 +54,7 @@ const Nav = ({ active, onSelect, onHome }: NavProps) => {
               {l.label}
             </button>
           ))}
-          <div className="nav-wallet">
-            <a href={WEB_WALLET_URL} target="_blank" rel="noopener noreferrer" className="nav-wallet-main">
-              Web wallet <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-            <a href="#docs/faucet" className="nav-wallet-faucet">
-              Faucet
-            </a>
-          </div>
+          <EcosystemMenu />
         </div>
 
         <div className="flex items-center sm:hidden">
@@ -82,8 +75,8 @@ const Nav = ({ active, onSelect, onHome }: NavProps) => {
       <div
         id="mobile-navigation"
         hidden={!mobileOpen}
-        className={`sm:hidden overflow-hidden border-t border-border/40 bg-background/95 shadow-lg transition-[max-height,opacity] duration-300 ease-out ${
-          mobileOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+        className={`nav-mobile-sheet sm:hidden border-t border-border/40 shadow-lg transition-opacity duration-300 ease-out ${
+          mobileOpen ? "opacity-100" : "opacity-0"
         }`}
       >
         <div className="mx-auto flex max-w-7xl flex-col px-6 py-4 font-mono text-xs uppercase tracking-[0.22em]">
@@ -99,15 +92,7 @@ const Nav = ({ active, onSelect, onHome }: NavProps) => {
               {active === l.key && <span className="h-1.5 w-1.5 rounded-full bg-foreground" aria-hidden="true" />}
             </button>
           ))}
-          <div className="nav-wallet nav-wallet-mobile">
-            <a href={WEB_WALLET_URL} target="_blank" rel="noopener noreferrer" className="nav-wallet-main">
-              <span>Web wallet</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a href="#docs/faucet" className="nav-wallet-faucet" onClick={() => setMobileOpen(false)}>
-              Faucet
-            </a>
-          </div>
+          <EcosystemMobile onPick={() => setMobileOpen(false)} />
         </div>
       </div>
     </header>

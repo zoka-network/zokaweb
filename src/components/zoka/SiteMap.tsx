@@ -1,8 +1,10 @@
-import { EXPLORER_URL, GITLAB_URL, MINER_RELEASE, NETWORK_REPO, PUBLIC_API_URL, NETWORK_STATUS_URL, REPO_BASE, WEB_WALLET_URL, papers } from "./links";
+import { EXCHANGE_GUIDE, GITLAB_URL, MINER_RELEASE, NETWORK_STATUS_URL, PUBLIC_API_URL, REPO_BASE, papers } from "./links";
+import { ecosystemApps } from "./ecosystem";
 import { TESTNET_LIVE } from "./network";
 
 // The footer's map of the site, in columns like the footers of Aleo and Aptos.
-// Hash links open the same windows as the menu (Tech, Download, Docs guides).
+// Hash links open the same windows as the menu (Tech, Download, Docs guides);
+// the Ecosystem column is the menu's Apps, and the social icons sit just below.
 
 export interface MapLink {
   label: string;
@@ -15,22 +17,20 @@ const litepaper = papers.find((p) => p.name === "Litepaper")?.href ?? "/ZOKA_Qua
 
 const siteMap: { title: string; links: MapLink[] }[] = [
   {
-    title: "Get started",
+    title: "Ecosystem",
     links: [
-      { label: "Download ZSilent", href: "#download" },
-      { label: "Web wallet", href: WEB_WALLET_URL, external: true },
-      { label: "ZKAPriv for Android", href: "#docs/android" },
-      { label: "CLI miner", href: "#docs/cli-miner" },
-      { label: "Get test ZKA", href: "#docs/faucet" },
+      ...ecosystemApps.map((app) => ({ label: app.name, href: app.href, external: true })),
+      { label: "Network status", href: NETWORK_STATUS_URL, external: true },
     ],
   },
   {
-    title: "Network",
+    title: "Get started",
     links: [
-      { label: "ZokaScan", href: EXPLORER_URL, external: true },
-      { label: "Network status", href: NETWORK_STATUS_URL, external: true },
-      { label: "Run a node", href: "#docs/node" },
+      { label: "Download ZSilent", href: "#download" },
+      { label: "ZKAPriv for Android", href: "#docs/android" },
+      { label: "CLI miner", href: "#docs/cli-miner" },
       { label: "Mine with XMRig", href: "#docs/stratum" },
+      { label: "Run a node", href: "#docs/node" },
       { label: "Verify downloads", href: "#docs/verify" },
     ],
   },
@@ -50,18 +50,11 @@ const siteMap: { title: string; links: MapLink[] }[] = [
     title: "Build",
     links: [
       { label: "Build & develop", href: "#docs/developers" },
+      { label: "Public API", href: PUBLIC_API_URL, external: true },
+      { label: "Integration kit", href: EXCHANGE_GUIDE, external: true },
       { label: "Source on GitHub", href: REPO_BASE, external: true },
       { label: "GitLab mirror", href: GITLAB_URL, external: true },
-      { label: "Public API", href: PUBLIC_API_URL, external: true },
       { label: "Releases", href: MINER_RELEASE.replace(/\/tag\/.*$/, ""), external: true },
-    ],
-  },
-  {
-    title: "Social",
-    links: [
-      { label: "X", href: "https://x.com/zokanetwork", external: true },
-      { label: "GitHub", href: REPO_BASE, external: true },
-      { label: "Discord", href: "https://discord.gg/uZRPcNb3m7", external: true },
       { label: "Repositories", href: "#github" },
     ],
   },
