@@ -156,13 +156,40 @@
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* The web wallet in the menu: a pink box, with a small way to the faucet guide. */
-.nav-wallet { display: inline-flex; align-items: stretch; overflow: hidden; border-radius: 999px; border: 1px solid #ffffff40; background: linear-gradient(180deg, #ffffff12, #ffffff03); box-shadow: inset 0 1px 0 #ffffff1f; transition: border-color .3s, background .3s; }
-.nav-wallet:hover { border-color: #ffffff8c; }
-.nav-wallet-main { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px 8px 16px; color: #fafafa; transition: background .3s, color .3s; }
-.nav-wallet-main:hover { background: #ffffff14; color: #fff; }
-.nav-wallet-faucet { display: inline-flex; align-items: center; padding: 8px 14px 8px 11px; border-left: 1px solid #ffffff2e; color: #a1a1a8; font-size: 10px; letter-spacing: .1em; transition: color .3s, background .3s; }
-.nav-wallet-faucet:hover { color: #fff; background: #ffffff10; }
-.nav-wallet-mobile { display: flex; margin-top: 12px; min-height: 48px; }
-.nav-wallet-mobile .nav-wallet-main { flex: 1; justify-content: space-between; padding: 0 14px; }
-.nav-wallet-mobile .nav-wallet-faucet { padding: 0 16px; font-size: 11px; }
+/* Ecosystem: one glass button in the menu that opens every Zoka site and tool. */
+.eco { position: relative; }
+.eco-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px 9px 18px; border-radius: 999px; border: 1px solid #ffffff40; background: linear-gradient(180deg, #ffffff12, #ffffff03); box-shadow: inset 0 1px 0 #ffffff1f; color: #fafafa; letter-spacing: .12em; transition: border-color .3s, background .3s; }
+.eco-toggle:hover, .eco-toggle[aria-expanded="true"] { border-color: #ffffff8c; background: linear-gradient(180deg, #ffffff1c, #ffffff06); }
+.eco-chevron { color: #a1a1a8; transition: transform .3s var(--transition-smooth), color .3s; }
+.eco-toggle[aria-expanded="true"] .eco-chevron { transform: rotate(180deg); color: #fff; }
+.eco-panel { position: absolute; top: calc(100% + 14px); right: 0; z-index: 60; width: min(680px, calc(100vw - 48px)); border-radius: 22px; border: 1px solid #ffffff26; background: linear-gradient(180deg, #121214f2, #070708f7); box-shadow: inset 0 1px 0 #ffffff14, 0 30px 80px #000000b3; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); font-family: 'Inter', sans-serif; letter-spacing: normal; text-align: left; overflow: hidden; }
+.eco-panel:not([hidden]) { animation: eco-in .28s var(--transition-smooth); }
+@keyframes eco-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.eco-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 22px 18px 14px; }
+.eco-column ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.eco-title { margin: 0 12px 10px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: .24em; text-transform: uppercase; color: #77777e; }
+.eco-item { display: grid; gap: 3px; padding: 11px 12px; border-radius: 14px; border: 1px solid transparent; transition: background .25s, border-color .25s; }
+.eco-item:hover, .eco-item:focus-visible { background: #ffffff0a; border-color: #ffffff1a; }
+.eco-item-head { display: flex; align-items: center; gap: 8px; }
+.eco-item-name { font-size: 15px; font-weight: 400; color: #f4f4f5; }
+.eco-item-arrow { margin-left: auto; color: #55555c; transition: color .25s, transform .25s; }
+.eco-item:hover .eco-item-arrow { color: #fff; transform: translate(1px, -1px); }
+.eco-item-where { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .06em; color: #8a8a92; }
+.eco-item-text { font-size: 12.5px; font-weight: 300; line-height: 1.45; color: #a1a1a8; }
+.eco-tag { padding: 2px 7px; border-radius: 999px; border: 1px solid #ffffff40; font-family: 'JetBrains Mono', monospace; font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: #e4e4e7; }
+.eco-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 30px; border-top: 1px solid #ffffff14; background: #ffffff05; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .08em; color: #77777e; }
+.eco-foot > span { display: inline-flex; align-items: center; gap: 8px; }
+.eco-dot { width: 4px; height: 4px; border-radius: 50%; background: #fafafa; box-shadow: 0 0 8px #ffffffa0; }
+.eco-foot-link { display: inline-flex; align-items: center; gap: 6px; color: #d4d4d8; transition: color .25s; }
+.eco-foot-link:hover { color: #fff; }
+
+/* The phone menu: an opaque sheet that scrolls, with the same sites under the sections. */
+.nav-mobile-sheet { max-height: calc(100svh - 82px); overflow-y: auto; overscroll-behavior: contain; background: #050506f7; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.eco-mobile { margin-top: 18px; display: flex; flex-direction: column; gap: 18px; text-transform: none; letter-spacing: normal; }
+.eco-mobile .eco-title { margin: 0 0 6px; }
+.eco-mobile ul { list-style: none; }
+.eco-mobile-item { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; row-gap: 2px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid #ffffff12; }
+.eco-mobile li:last-child .eco-mobile-item { border-bottom: 0; }
+.eco-mobile-name { display: inline-flex; align-items: center; gap: 8px; font-family: 'Inter', sans-serif; font-size: 15px; color: #f4f4f5; }
+.eco-mobile-where { grid-column: 1; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .04em; color: #8a8a92; }
+.eco-mobile-arrow { grid-column: 2; grid-row: 1 / span 2; color: #77777e; }

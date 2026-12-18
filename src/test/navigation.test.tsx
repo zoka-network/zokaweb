@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Index from "@/pages/Index";
-import { FAUCET_URL, WALLET_DOWNLOAD, WEB_WALLET_URL } from "@/components/zoka/links";
+import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_URL, POOL_URL, PUBLIC_API_URL, WALLET_DOWNLOAD, WEB_WALLET_URL } from "@/components/zoka/links";
 
 vi.mock("@/components/zoka/HeroVideo", () => ({ default: () => null }));
 
@@ -48,26 +48,63 @@ describe("section navigation", () => {
     expect(screen.getByRole("dialog")).toHaveAccessibleName(/private by default. built to evolve/i);
   });
 
-  it("links the web wallet from the navigation and from Download", () => {
+  it("groups every Zoka site under Ecosystem, and closes it with Escape", async () => {
     render(<Index />);
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    expect(within(nav).getByRole("link", { name: "Web wallet" })).toHaveAttribute("href", WEB_WALLET_URL);
+    const toggle = within(nav).getByRole("button", { name: "Ecosystem" });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("hidden");
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(panel).not.toHaveAttribute("hidden");
+    const menu = within(panel).getByRole("navigation", { name: "Ecosystem" });
+    const expected: [RegExp, string][] = [
+      [/^Web wallet/, WEB_WALLET_URL],
+      [/^ZokaScan/, EXPLORER_URL],
+      [/^Mining pool/, POOL_URL],
+      [/^Faucet/, FAUCET_URL],
+      [/^Public API/, PUBLIC_API_URL],
+      [/^Integration kit/, EXCHANGE_GUIDE],
+      [/^Whitepaper/, "/ZOKA_Quantic_Whitepaper.pdf"],
+      [/^Source code/, "https://github.com/zoka-network"],
+    ];
+    for (const [name, href] of expected) {
+      const link = within(menu).getByRole("link", { name });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(within(menu).getByRole("link", { name: /^Mining pool/ })).toHaveTextContent("testnet-pool.zoka.network");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel).toHaveAttribute("hidden");
+    await waitFor(() => expect(toggle).toHaveFocus());
+  });
+
+  it("keeps the web wallet in Download and the faucet guide in Docs", async () => {
+    render(<Index />);
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     const open = within(screen.getByRole("dialog")).getByRole("link", { name: "Open the web wallet" });
     expect(open).toHaveAttribute("href", WEB_WALLET_URL);
     expect(open).toHaveAttribute("rel", "noopener noreferrer");
-  });
-
-  it("keeps the faucet discreet: a small link beside the web wallet, to its guide in Docs", async () => {
-    render(<Index />);
-    const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    expect(within(nav).getByRole("link", { name: "Faucet" })).toHaveAttribute("href", "#docs/faucet");
     navigateHash("#docs/faucet");
     const dialog = await screen.findByRole("dialog", { name: /make the network your own/i });
     expect(within(dialog).getByRole("heading", { name: "Get test ZKA" })).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "Open the faucet" })).toHaveAttribute("href", FAUCET_URL);
     navigateHash("#docs/web-wallet");
     expect(await within(await screen.findByRole("dialog")).findByRole("heading", { name: "Web wallet" })).toBeInTheDocument();
+  });
+
+  it("lists the same sites in the phone menu", () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const sheet = document.getElementById("mobile-navigation")!;
+    const menu = within(sheet).getByRole("navigation", { name: "Ecosystem" });
+    expect(within(menu).getByRole("link", { name: /^Mining pool/ })).toHaveAttribute("href", POOL_URL);
+    fireEvent.click(within(menu).getByRole("link", { name: /^Web wallet/ }));
+    expect(sheet).toHaveAttribute("hidden");
   });
 
   it("sends the home CTAs to the wallet installer and the declared public explorer", () => {

@@ -130,7 +130,7 @@ describe("the home", () => {
         expect(link).toHaveAttribute("rel", "noopener noreferrer");
       }
     }
-    for (const title of ["Get started", "Network", "Learn", "Build", "Social"]) {
+    for (const title of ["Ecosystem", "Get started", "Learn", "Build"]) {
       expect(within(map).getByRole("heading", { name: title })).toBeInTheDocument();
     }
   });
