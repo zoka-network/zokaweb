@@ -49,7 +49,7 @@ describe("the home", () => {
     expect(within(nav).queryByText("Tokenomics")).toBeNull();
   });
 
-  it("shows the roadmap in Docs, in order, without dates but the mainnet's", () => {
+  it("shows the roadmap in Docs, in original planned years, with early progress beside its milestone", () => {
     const docs = openDocs("roadmap");
     expect(within(docs).getByRole("heading", { level: 3, name: "Roadmap" })).toBeInTheDocument();
     expect(within(docs).getByText("Project · Zoka Quantic")).toBeInTheDocument();
@@ -57,12 +57,14 @@ describe("the home", () => {
     const years = within(roadmap).getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
     expect(years).toEqual(["2026", "2027", "2028"]);
     expect(within(roadmap).getByText("Zoka Quantic Mainnet")).toBeInTheDocument();
-    expect(within(roadmap).getByText("Target: February 2027")).toBeInTheDocument();
+    expect(within(roadmap).getByText("Target: Q1 2027")).toBeInTheDocument();
     expect(within(roadmap).getByText("Team checkpoints retired as the network grows")).toBeInTheDocument();
     expect(within(roadmap).getByText(/An iOS wallet as adoption grows/)).toBeInTheDocument();
-    // No other quarter or month is promised, and nothing waits for an outside review.
-    const others = (roadmap.textContent ?? "").replace("Target: February 2027", "");
-    expect(others).not.toMatch(/Q[1-4] 20|January|February|March|April|May|June|July|August|September|October|November|December/);
+    // Early completion dates do not move the original milestone years.
+    const others = (roadmap.textContent ?? "").replace("Target: Q1 2027", "");
+    expect(others).toMatch(/Ahead of schedule.*December 2026/);
+    expect(others).toMatch(/ZSilent pool tab still planned/);
+    expect(others).toMatch(/Decentralized P2Pool-style coordination remains planned/);
     expect(others).not.toMatch(/external review|audit/i);
   });
 
