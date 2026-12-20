@@ -2,15 +2,15 @@
 
 ## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.10 (Design Draft)
 
-**Status:** Design draft, revised on 13 December 2026 against the source code. **Zoka Quantic**
+**Status:** Design draft, revised on 19 December 2026 against the source code. **Zoka Quantic**
 is a blockchain with zero-knowledge proofs and private payments by default. Its private pool
 is post-quantum by design: spends are proven with hash-based STARKs, notes are encrypted with
 X-Wing, and nodes and checkpoints sign with ML-DSA-65. It has two separate networks, each
 with its own genesis: **Zoka Quantic Testnet**, with test coins, whose current chain
 (testnet v3) runs this protocol since its genesis on 11 November 2026 and changes through
 network upgrades at an announced height instead of restarts, with the desktop wallet
-ZSilent 5.3, the Android wallet ZKAPriv 4.1, a web wallet and a CLI miner for Windows and
-Linux; and **Zoka Quantic Mainnet**, which launches in February 2027 with this protocol. Two
+ZSilent 5.4.1, the Android wallet ZKAPriv 4.2.3, a web wallet and a CLI miner for Windows and
+Linux; and **Zoka Quantic Mainnet**, which is targeted for Q1 2027 with this protocol. Two
 earlier testnet chains were replaced: testnet v1 (23 to
 29 October 2026) ran the Ironwood and Halo 2 design, and testnet v2 (29 October to
 11 November 2026) the first version of the STARK pool. **Zenith**, ZOKA's first network, was
@@ -166,14 +166,14 @@ with its own genesis allocation.
 | Shared mining pool without custody (P2Pool-style) | Planned, after the mainnet |
 | Aggregating the proofs of a block | Planned, after the mainnet |
 | Code-signed (Authenticode) Windows binaries | Planned |
-| Zoka Quantic Mainnet genesis | Planned for February 2027 |
+| Zoka Quantic Mainnet genesis | Target: Q1 2027 |
 | Multi-party trusted-setup ceremony | Dropped: STARKs have no trusted setup |
 | The first STARK pool format (testnet v2) | Retired, 11 November 2026 |
 | Ironwood and Halo 2 transactions (testnet v1) | Retired, 29 October 2026 |
 | P2P Exchange (ZKA for USDT) | Removed, October 2026 |
 | Zenith, the rehearsal network | Retired, 21 October 2026 |
 
-The mainnet genesis is planned for February 2027; the exact date is announced a week before.
+The mainnet genesis is targeted for Q1 2027; the exact date is announced a week before.
 
 ---
 
@@ -723,17 +723,19 @@ audited; the recipient is not.
 - **Short addresses depend on the directory.** A payer's node has to find the record; until
   then, only the full address works. A published record shows that the address exists, not
   its balance or payments.
-- **Mining pools are next.** The Stratum server pays each block to whoever found it, or, from
-  block 25,000, to up to 64 addresses split by weight (`--share-to`): the base for a pool.
-  Pool software that pays small miners often is planned.
+- **The official pool has a central operator.** It records accepted work and pays miners
+  directly through up to 64 reward outputs per block. It does not hold miners' spending
+  keys. Small balances can carry forward; rewards mature after 60 blocks. Decentralized
+  P2Pool-style coordination remains planned.
 - **Windows binaries are not code-signed (Authenticode) yet,** so Windows may warn about
   them. Each release's checksum list carries a hybrid signature (section 4.7).
 - **Some things are public by design:** fees, the shape of each payment (two, four or eight
   inputs), transaction sizes and timing, and every coinbase amount.
 - **Nodes behind NAT depend on relays** (Zoka's and n0's) and on n0's address lookup, and
   relays and peers can see IP addresses, unless the node runs in the optional Tor mode.
-- **The team holds the three checkpoint keys** (section 7.4) **and 21.7% of the supply**,
-  spendable from the start.
+- **The team holds the three checkpoint keys** (section 7.4) **and administers the treasury**,
+  21.7% of the cap. The mainnet allocation is 50% Development, 30% Liquidity and 20%
+  Community, with public view keys and the Development release policy in section 6.
 - **Zenith's history stays linkable.** Its transaction graph is public (section 1). Moving to
   Zoka Quantic does not change what Zenith already published.
 - **A global passive adversary** watching both ends of every link can correlate timing.
@@ -768,16 +770,19 @@ Done:
     JSON-RPC wallet server.
 14. Blocks that pay up to 64 addresses, from block 25,000 (node 5.3.0, December 2026).
 
-Next, in order, with one date:
+Original planned sequence, with early progress noted beside the milestone:
 
 15. Formats frozen on the testnet, reached by upgrades, not restarts.
-16. Zoka Quantic Mainnet genesis, in February 2027.
+16. Zoka Quantic Mainnet genesis, targeted for Q1 2027.
 17. Mining pools: support for Monero pool software, so existing pools can add Zoka, and a
-    pool tab in ZSilent.
+    pool tab in ZSilent. **Planned for 2027; partly delivered early in December 2026:**
+    the official XMRig pool is live with direct rewards. The ZSilent tab remains pending.
 18. A bug bounty: the network reviewed by its team and its users.
 19. After the mainnet: shared mining without custody in the style of P2Pool, team
     checkpoints retired as the network grows, more metadata privacy, payment proofs and proof
-    aggregation.
+    aggregation. **Originally planned for 2028; partly delivered early in December 2026:**
+    direct non-custodial rewards are live; decentralized P2Pool-style coordination is still
+    planned. The original planned years are retained.
 
 ---
 

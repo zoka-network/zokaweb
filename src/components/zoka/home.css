@@ -351,3 +351,5 @@
   .reveal, .slab, [data-seen="true"] .slab, .stark-stack, .node-small, .node-line, .lock-shackle, .closing-copy > *, .glass-lock svg, .cube-body, .hero-halo, .pnote-tilt, .pnote-value, .pnote-shield, .tk-tip { transition: none !important; }
   .slab-float, .node-pulse, .orbit-spark, .lock-orbit-front, .lock-orbit-back, .hero-scroll svg { animation: none !important; }
 }
+
+.road-progress { display: block; margin-top: 7px; padding-left: 12px; border-left: 2px solid rgba(255,255,255,.22); color: #a1a1aa; font-size: 12px; line-height: 1.65; }

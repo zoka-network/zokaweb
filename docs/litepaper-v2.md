@@ -2,7 +2,7 @@
 
 ## Zero knowledge by default. Post-quantum cryptography built in.
 
-Version 2.10 — design draft, revised 13 December 2026.
+Version 2.10 — design draft, revised 19 December 2026.
 
 This is the short version of where ZOKA is going, written for people who do not want to read
 a cryptography paper before deciding whether to care. If you want the full technical
@@ -21,11 +21,11 @@ and the team's checkpoints sign with ML-DSA, a post-quantum signature. All of th
 testnet today.
 
 The blockchain's public testing network is
-**Zoka Quantic Testnet**. **Zoka Quantic Mainnet** launches in February 2027.
+**Zoka Quantic Testnet**. **Zoka Quantic Mainnet** is targeted for Q1 2027.
 
 - **ZOKA has two networks, and both start from zero.** **Zoka Quantic Testnet** is for
   testing, with coins that have no value. **Zoka Quantic Mainnet** is the planned production
-  network; it launches in February 2027 with the protocol the testnet runs. The two never
+  network; it is targeted for Q1 2027 with the protocol the testnet runs. The two never
   mix.
 - **Zenith laid the foundation.** Our first network is where we built and tested the node,
   the wallets, mining and the Tor connection with real users, and where we learned what had
@@ -243,8 +243,9 @@ Everything is open source, in Rust and Kotlin. Pull requests are welcome.
   details are hidden.
 - Reverse a payment. Sending to the wrong address has no undo.
 - Small proofs. A payment still weighs about 0.75 MB.
-- Pay small miners often by itself. From block 25,000 a block can pay up to 64 addresses,
-  the base for mining pools; pool software and a shared pool without custody come next.
+- Promise a fixed mining income. The official pool shares accepted work and pays miners
+  directly in block rewards, with no custodial wallet. Small balances can carry forward;
+  rewards mature after 60 blocks. Its operator still coordinates the pool.
 - Change what Zenith, the rehearsal, already published. Its transaction history stays as it
   is.
 - Run without trusting the team's checkpoints. Two of the team's three keys sign which chain
@@ -258,14 +259,18 @@ Anyone who promises perfect privacy in a payment system is selling something.
 
 ## Status today
 
-- **Zoka Quantic Testnet** is live: testnet v3 since 11 November 2026, with ZSilent 5.3,
+- **Zoka Quantic Testnet** is live: testnet v3 since 11 November 2026, with ZSilent 5.4.1,
   ZKAPriv 4, the web wallet, the CLI miner, a faucet and the ZokaScan explorer. Proof v4,
   three to ten times smaller, took effect at block 10,000 as a network upgrade.
 - **Done in November:** signed releases, Zoka's own relays and a kit for exchanges.
 - **Done in December:** node 5.3.0, whose blocks can pay up to 64 addresses from block 25,000.
-- **Next:** formats frozen on the testnet, then support for existing mining pools and a bug
-  bounty in which the team and the users review the network.
-- **Zoka Quantic Mainnet** launches in February 2027; the exact date is announced a week
+- **Planned for 2027, partly completed early in December 2026:** the official XMRig pool is
+  live with direct rewards. The ZSilent pool tab remains planned, alongside frozen formats
+  and a bug bounty in which the team and the users review the network.
+- **Planned for 2028, partly completed early in December 2026:** rewards without pool custody
+  are live. Decentralized coordination in the style of P2Pool remains planned. The original
+  roadmap years are preserved.
+- **Zoka Quantic Mainnet** is targeted for Q1 2027; the exact date is announced a week
   before.
 - **Zenith**, the rehearsal that led to Zoka Quantic, was retired on 21 October 2026; the
   first testnet chain on 29 October 2026, and testnet v2 on 11 November 2026.
@@ -280,6 +285,7 @@ Anyone who promises perfect privacy in a payment system is selling something.
 - **Guides**: [Zoka Quantic Docs](https://zoka.network/#docs) covers ZSilent, ZKAPriv, the
   web wallet, private payments, recovery, CLI mining, XMRig, nodes, exchanges and
   troubleshooting.
+- **Mining pool**: [Official testnet pool](https://testnet-pool.zoka.network), with a connection guide and worker statistics.
 - **Downloads**: [Official clients](https://zoka.network/#download).
 - **Explorer**: [ZokaScan](https://zokascan.cc): blocks, network charts, a public API, and
   your own balance by view key, opened inside your browser.

@@ -44,8 +44,8 @@ const facts = [
 const Tokenomics = () => (
   <>
     <p>
-      Zoka Quantic has a fixed supply of <strong>23,000,000 ZKA</strong>. 5,000,000 were issued at genesis as the
-      project's treasury; the other 18,000,000 can only be mined, block by block, by the people who run the network.
+      Zoka Quantic has a fixed supply of <strong>23,000,000 ZKA</strong>. 5,000,000 are reserved for the project's
+      treasury at mainnet genesis; the other 18,000,000 can only be mined, block by block, by the people who run the network.
     </p>
     <div className="tk-card">
       <p className="tk-hero">
@@ -123,9 +123,10 @@ const Tokenomics = () => (
       </table>
     </div>
     <p>
-      The three treasury wallets publish their full view keys. Anyone can read what each one holds and every coin that
-      leaves it, in the explorer's Treasury page or in their own wallet; a view key cannot spend. The circulating
-      supply the explorer reports is what has been issued minus what the treasury holds.
+      The three mainnet treasury wallets will publish their full view keys at launch. Anyone will be able to read what
+      each one holds and every coin that leaves it, in the explorer's Treasury page or in their own wallet; a view key
+      cannot spend. The Development schedule is the project's published release policy. The circulating supply the
+      explorer reports is what has been issued minus what the treasury holds.
     </p>
     <ul className="tk-facts">
       {facts.map((fact) => (

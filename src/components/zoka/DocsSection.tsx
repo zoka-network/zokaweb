@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowUpRight, BookOpen, FileText } from "lucide-react";
-import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_REPO, FAUCET_URL, MINER_GUIDE, MINER_RELEASE, MOBILE_REPO, NETWORK_REPO, NODE_VERSION, papers, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, WALLET_RELEASE, WALLET_REPO, WEB_WALLET_REPO, WEB_WALLET_URL, ZKAPRIV_DOWNLOAD, ZKAPRIV_RELEASE, ZKAPRIV_VERSION, ZSILENT_VERSION } from "./links";
+import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_REPO, FAUCET_URL, MINER_GUIDE, MINER_RELEASE, MOBILE_REPO, POOL_URL, NETWORK_REPO, NODE_VERSION, papers, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, WALLET_RELEASE, WALLET_REPO, WEB_WALLET_REPO, WEB_WALLET_URL, ZKAPRIV_DOWNLOAD, ZKAPRIV_RELEASE, ZKAPRIV_VERSION, ZSILENT_VERSION } from "./links";
 import Roadmap from "./Roadmap";
 import Tokenomics from "./Tokenomics";
 
@@ -96,9 +96,25 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
     </>,
   },
   {
-    id: "stratum", title: "XMRig & Stratum", summary: "Mine through your node, on one PC or your LAN.",
+    id: "pool", title: "Mine with the official pool", summary: "Share CPU work and receive rewards directly in your wallet.",
+    body: <>
+      <p>The official Quantic Testnet pool works with XMRig and a published testnet address. You do not need to run a local node to mine through it. The pool combines accepted work and pays miners directly in each block's reward outputs; it never holds your spending keys.</p>
+      <Steps>
+        <li>Copy your public receive address from ZSilent, ZKAPriv or the web wallet, and let the wallet finish publishing it.</li>
+        <li>Open the <External href={POOL_URL}>pool dashboard</External> and use Connect to generate an XMRig command with your address and worker name.</li>
+        <li>Start XMRig. Check your worker's accepted shares, estimated hashrate and reward history on the dashboard.</li>
+      </Steps>
+      <Code>{"xmrig -a rx/0 -o stratum.testnet.pool.zoka.network:3333 -u YOUR_PUBLISHED_TESTNET_ADDRESS -p pc"}</Code>
+      <p>Rewards arrive as private mining notes and mature after 60 blocks. There is no custodial balance to withdraw: the dashboard's pending work is accounting for future block rewards. Small balances can carry forward and individual rewards can be below the configured payout target.</p>
+      <p>The testnet pool charges 0%. The planned mainnet fee is 1%, paid to a separate pool wallet with a public view key. Test coins have no monetary value.</p>
+      <p>The operator coordinates work and payouts; this is not yet a decentralized P2Pool network. You can also <a href="#docs/stratum">mine solo through your own node</a>.</p>
+    </>,
+  },
+  {
+    id: "stratum", title: "XMRig & Stratum", summary: "Mine solo through your node, on one PC or your LAN.",
     body: <>
       <p>XMRig is the miner; ZSilent or the CLI package supplies the running node. On the testnet the node does not mine by itself, and XMRig alone cannot synchronize or validate the Zoka chain. Use XMRig 6.25.0, the version Zoka is tested with, from <External href="https://github.com/xmrig/xmrig/releases/tag/v6.25.0">its official releases</External>, and verify its published checksum; the CLI package downloads and checks it with <code>2-get-xmrig.cmd</code> or <code>./zoka-miner.sh get-xmrig</code>.</p>
+      <p>For shared rewards without a local node, see <a href="#docs/pool">the official mining pool</a>.</p>
       <h4>Option A · ZSilent</h4>
       <Steps>
         <li>Open <strong>Stratum</strong> and enable the server, for this PC only or for your local network too.</li>
@@ -250,7 +266,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
 /** About the project, apart from the how-to guides: where it goes and its coins. */
 const projectPages: typeof guides = [
   { id: "roadmap", title: "Roadmap", summary: "Done in 2026, then 2027 and 2028, in order.", body: <Roadmap /> },
-  { id: "tokenomics", title: "Tokenomics", summary: "23,000,000 ZKA: 5M for development, 18M mined.", body: <Tokenomics /> },
+  { id: "tokenomics", title: "Tokenomics", summary: "23,000,000 ZKA: 5M for the treasury, 18M mined.", body: <Tokenomics /> },
 ];
 const pages = [...guides, ...projectPages];
 
@@ -291,7 +307,7 @@ const DocsSection = ({ topic }: { topic?: string }) => {
       <div className="grid gap-4 sm:grid-cols-2">{papers.map((paper) => <a className="paper-card" key={paper.name} href={paper.href} target="_blank" rel="noopener noreferrer">
         <FileText size={23} aria-hidden="true" /><span className="card-label">{paper.version}</span><h4>{paper.name}</h4><p>{paper.description}</p><span className="text-link">Read PDF <ArrowUpRight size={15} aria-hidden="true" /></span>
       </a>)}</div>
-      <p className="mt-4 text-xs">Revised 12 December 2026.</p>
+      <p className="mt-4 text-xs">Revised 19 December 2026.</p>
     </div>
   </div>;
 };
