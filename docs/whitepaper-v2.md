@@ -2,7 +2,7 @@
 
 ## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.10 (Design Draft)
 
-**Status:** Design draft, revised on 19 December 2026 against the source code. **Zoka Quantic**
+**Status:** Design draft, revised on 22 December 2026 against the source code. **Zoka Quantic**
 is a blockchain with zero-knowledge proofs and private payments by default. Its private pool
 is post-quantum by design: spends are proven with hash-based STARKs, notes are encrypted with
 X-Wing, and nodes and checkpoints sign with ML-DSA-65. It has two separate networks, each
@@ -10,7 +10,7 @@ with its own genesis: **Zoka Quantic Testnet**, with test coins, whose current c
 (testnet v3) runs this protocol since its genesis on 11 November 2026 and changes through
 network upgrades at an announced height instead of restarts, with the desktop wallet
 ZSilent 5.4.1, the Android wallet ZKAPriv 4.2.3, a web wallet and a CLI miner for Windows and
-Linux; and **Zoka Quantic Mainnet**, which is targeted for Q1 2027 with this protocol. Two
+Linux; and **Zoka Quantic Mainnet**, which launches in the first quarter of 2027 with this protocol. Two
 earlier testnet chains were replaced: testnet v1 (23 to
 29 October 2026) ran the Ironwood and Halo 2 design, and testnet v2 (29 October to
 11 November 2026) the first version of the STARK pool. **Zenith**, ZOKA's first network, was
@@ -156,14 +156,16 @@ with its own genesis allocation.
 | Optional Tor mode | Live (node 4.0.3 and later) |
 | Hybrid Ed25519 + ML-DSA-65 checkpoints signed by two of three authority keys | Live |
 | Wallet command line (`zoka quantic-pq-wallet`) and the CLI miner for Windows and Linux | Released (5.1.1) |
-| ZSilent, the official desktop wallet | Released (5.3) |
-| ZKAPriv, the Android wallet, proving on the phone | Released (4.1) |
+| ZSilent, the official desktop wallet | Released (5.4) |
+| ZKAPriv, the Android wallet, proving on the phone | Released (4.2) |
 | The web wallet, proving in the browser | Live at wallet.zoka.network |
 | Releases signed with a hybrid Ed25519 + ML-DSA-65 release key | Live since 5.1.0 |
 | Zoka Quantic Testnet v3 genesis and its three seeds | Live since 11 November 2026 |
 | Blocks that pay up to 64 addresses, split by weight (`--share-to` on a node's Stratum) | Live from block 25,000 (node 5.3.0) |
-| Support for Monero pool software (fetch work, submit blocks) | Planned |
-| Shared mining pool without custody (P2Pool-style) | Planned, after the mainnet |
+| Blocks stored in a compact binary format (zstd) and the mempool kept on disk | Released (5.4.1) |
+| The official mining pool without custody: each block it finds pays its miners in its own coinbase | Live on the testnet since 18 December 2026 (testnet-pool.zoka.network); planned for 2027, done ahead of schedule |
+| Support for Monero pool software (fetch work, submit blocks) and a pool tab in ZSilent | Planned |
+| Decentralized shared mining (P2Pool-style), with no pool operator | Planned, after the mainnet |
 | Aggregating the proofs of a block | Planned, after the mainnet |
 | Code-signed (Authenticode) Windows binaries | Planned |
 | Zoka Quantic Mainnet genesis | Target: Q1 2027 |
@@ -173,7 +175,7 @@ with its own genesis allocation.
 | P2P Exchange (ZKA for USDT) | Removed, October 2026 |
 | Zenith, the rehearsal network | Retired, 21 October 2026 |
 
-The mainnet genesis is targeted for Q1 2027; the exact date is announced a week before.
+The mainnet genesis is planned for the first quarter of 2027; the exact date is announced a week before.
 
 ---
 
@@ -532,8 +534,15 @@ hashes, so they use RandomX's light mode (256 MB) and leave the 2 GB dataset to 
 to the Stratum server built into the node (`--stratum host:port`), which speaks the Monero pool
 protocol. A miner logs in with its own address, full or short, and every block it finds pays it
 in full; a login that is not an address mines for the node's own wallet. This is solo mining
-through a node, not a shared pool. The node recomputes every share's hash. XMRig 6.25 has
-mined every testnet chain since its block 1.
+through a node. The node recomputes every share's hash. XMRig 6.25 has mined every testnet
+chain since its block 1.
+
+**The official pool.** Since 18 December 2026 the team runs a pool on the testnet, at
+testnet-pool.zoka.network: a node whose Stratum counts each miner's shares (PPLNS with a
+credit account). Every block it finds pays its miners in its own coinbase, up to 16 outputs,
+with a minimum payout of 1 ZKA; a smaller credit is carried over to a later block. The pool
+never holds its miners' coins, and its fee on the testnet is 0%. A miner logs in with its
+short address and names each machine with `--rig-id` or the password.
 
 - **Target block time:** 120 seconds.
 - **Difficulty: ASERT** (`aserti3-2d`, the algorithm Bitcoin Cash adopted in 2020), anchored
@@ -723,10 +732,11 @@ audited; the recipient is not.
 - **Short addresses depend on the directory.** A payer's node has to find the record; until
   then, only the full address works. A published record shows that the address exists, not
   its balance or payments.
-- **The official pool has a central operator.** It records accepted work and pays miners
-  directly through up to 64 reward outputs per block. It does not hold miners' spending
-  keys. Small balances can carry forward; rewards mature after 60 blocks. Decentralized
-  P2Pool-style coordination remains planned.
+- **The official pool has an operator.** The team keeps its account of shares and decides
+  each block's split, which the pool's API publishes. It never holds miners' coins: each
+  block pays them in its own coinbase. Logging in tells the pool which address mines from
+  which IP. Decentralized mining in the style of P2Pool, with no operator, is planned after
+  the mainnet.
 - **Windows binaries are not code-signed (Authenticode) yet,** so Windows may warn about
   them. Each release's checksum list carries a hybrid signature (section 4.7).
 - **Some things are public by design:** fees, the shape of each payment (two, four or eight
@@ -769,20 +779,21 @@ Done:
 13. Signed releases, Zoka's own relays, and an exchange kit: integrated addresses and a
     JSON-RPC wallet server.
 14. Blocks that pay up to 64 addresses, from block 25,000 (node 5.3.0, December 2026).
+15. Blocks stored in a compact binary format, with the mempool on disk (node 5.4.1,
+    December 2026).
 
-Original planned sequence, with early progress noted beside the milestone:
+Next, in order. Each step keeps the year it was planned for, and a step finished early stays
+in its year, marked as done ahead of schedule:
 
-15. Formats frozen on the testnet, reached by upgrades, not restarts.
-16. Zoka Quantic Mainnet genesis, targeted for Q1 2027.
-17. Mining pools: support for Monero pool software, so existing pools can add Zoka, and a
-    pool tab in ZSilent. **Planned for 2027; partly delivered early in December 2026:**
-    the official XMRig pool is live with direct rewards. The ZSilent tab remains pending.
-18. A bug bounty: the network reviewed by its team and its users.
-19. After the mainnet: shared mining without custody in the style of P2Pool, team
-    checkpoints retired as the network grows, more metadata privacy, payment proofs and proof
-    aggregation. **Originally planned for 2028; partly delivered early in December 2026:**
-    direct non-custodial rewards are live; decentralized P2Pool-style coordination is still
-    planned. The original planned years are retained.
+16. Formats frozen on the testnet, reached by upgrades, not restarts (2027).
+17. Zoka Quantic Mainnet genesis, in the first quarter of 2027.
+18. Mining pools (2027): the official pool without custody, **done ahead of schedule**,
+    live on the testnet since 18 December 2026; then a pool tab in ZSilent and support for
+    Monero pool software, so existing pools can add Zoka.
+19. A bug bounty: the network reviewed by its team and its users (2027).
+20. After the mainnet (2028): decentralized shared mining in the style of P2Pool, with no
+    pool operator, team checkpoints retired as the network grows, more metadata privacy,
+    payment proofs and proof aggregation.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Zero knowledge by default. Post-quantum cryptography built in.
 
-Version 2.10 — design draft, revised 19 December 2026.
+Version 2.10 — design draft, revised 22 December 2026.
 
 This is the short version of where ZOKA is going, written for people who do not want to read
 a cryptography paper before deciding whether to care. If you want the full technical
@@ -21,12 +21,12 @@ and the team's checkpoints sign with ML-DSA, a post-quantum signature. All of th
 testnet today.
 
 The blockchain's public testing network is
-**Zoka Quantic Testnet**. **Zoka Quantic Mainnet** is targeted for Q1 2027.
+**Zoka Quantic Testnet**. **Zoka Quantic Mainnet** launches in the first quarter of 2027.
 
 - **ZOKA has two networks, and both start from zero.** **Zoka Quantic Testnet** is for
   testing, with coins that have no value. **Zoka Quantic Mainnet** is the planned production
-  network; it is targeted for Q1 2027 with the protocol the testnet runs. The two never
-  mix.
+  network; it launches in the first quarter of 2027 with the protocol the testnet runs. The
+  two never mix.
 - **Zenith laid the foundation.** Our first network is where we built and tested the node,
   the wallets, mining and the Tor connection with real users, and where we learned what had
   to change. Zoka Quantic is the evolution: a better chain, started from zero. Zenith was
@@ -45,8 +45,9 @@ The blockchain's public testing network is
 - **Short addresses.** You share a 57-character address, or its QR code, which any phone
   camera reads. One wallet can have up to eight of them.
 - **Mine with XMRig.** Zoka Quantic uses the same algorithm as Monero, so the popular XMRig
-  miner mines through your own node. A **faucet** gives 10 test ZKA a day to try payments
-  without mining.
+  miner mines through your own node, or through the official pool, where each block pays all
+  its miners by their work. A **faucet** gives 10 test ZKA a day to try payments without
+  mining.
 - **No open ports, and Tor if you want it.** Nodes find each other through relays, Zoka's
   own and n0's public ones, with a connection that is encrypted with post-quantum
   cryptography. An optional Tor mode hides your IP address from peers and relays.
@@ -137,7 +138,9 @@ All of them run on the testnet today.
   Relays, Zoka's own and n0's public ones, connect nodes behind home routers, so nobody opens
   a port. A relay or a peer can still see your IP address, unless you turn on Tor mode.
 - **RandomX and Stratum:** CPU proof of work secures the chain, and XMRig mines through the
-  node's Stratum service. A miner gets the reward for the blocks it finds.
+  node's Stratum service. Mining alone, a miner gets the reward for the blocks it finds; in
+  the official pool, each block pays its miners in its own coinbase, and the pool never holds
+  their coins.
 
 These layers work together. None is a shortcut to "100% anonymity": your device, your
 backup, public metadata and how you share your address still matter. Payment privacy is
@@ -243,9 +246,6 @@ Everything is open source, in Rust and Kotlin. Pull requests are welcome.
   details are hidden.
 - Reverse a payment. Sending to the wrong address has no undo.
 - Small proofs. A payment still weighs about 0.75 MB.
-- Promise a fixed mining income. The official pool shares accepted work and pays miners
-  directly in block rewards, with no custodial wallet. Small balances can carry forward;
-  rewards mature after 60 blocks. Its operator still coordinates the pool.
 - Change what Zenith, the rehearsal, already published. Its transaction history stays as it
   is.
 - Run without trusting the team's checkpoints. Two of the team's three keys sign which chain
@@ -263,15 +263,15 @@ Anyone who promises perfect privacy in a payment system is selling something.
   ZKAPriv 4, the web wallet, the CLI miner, a faucet and the ZokaScan explorer. Proof v4,
   three to ten times smaller, took effect at block 10,000 as a network upgrade.
 - **Done in November:** signed releases, Zoka's own relays and a kit for exchanges.
-- **Done in December:** node 5.3.0, whose blocks can pay up to 64 addresses from block 25,000.
-- **Planned for 2027, partly completed early in December 2026:** the official XMRig pool is
-  live with direct rewards. The ZSilent pool tab remains planned, alongside frozen formats
-  and a bug bounty in which the team and the users review the network.
-- **Planned for 2028, partly completed early in December 2026:** rewards without pool custody
-  are live. Decentralized coordination in the style of P2Pool remains planned. The original
-  roadmap years are preserved.
-- **Zoka Quantic Mainnet** is targeted for Q1 2027; the exact date is announced a week
-  before.
+- **Done in December:** node 5.3.0, whose blocks can pay up to 64 addresses from block 25,000,
+  and node 5.4.1, which stores blocks in a compact binary format.
+- **Done ahead of schedule:** the official mining pool, planned for 2027, is live on the
+  testnet since 18 December 2026. Each block it finds pays its miners in its own coinbase,
+  so the pool never holds their coins.
+- **Next, in 2027:** formats frozen on the testnet, a pool tab in ZSilent, support for Monero
+  pool software, and a bug bounty in which the team and the users review the network.
+- **Zoka Quantic Mainnet** launches in the first quarter of 2027; the exact date is announced
+  a week before.
 - **Zenith**, the rehearsal that led to Zoka Quantic, was retired on 21 October 2026; the
   first testnet chain on 29 October 2026, and testnet v2 on 11 November 2026.
 - **Peer-to-peer operation.** Nodes discover and synchronize with peers through relays; no
