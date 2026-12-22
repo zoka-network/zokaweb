@@ -204,6 +204,11 @@
 .guide-content .road-mainnet strong { font-size: 16px; font-weight: 600; color: #fff; }
 .road-mainnet span { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .08em; color: #c8c8ce; }
 .guide-content .road-note { margin-top: 22px; font-size: 12px; color: #a1a1a8; }
+/* A step finished before its year: it stays in that year, with a glass check beside it. */
+.road-items li.road-item-early { color: #fafafa; }
+.road-early { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 0 4px; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid #ffffff6b; background: linear-gradient(180deg, #ffffff24, #ffffff08); box-shadow: inset 0 1px 0 #ffffff3d, 0 0 18px #ffffff12; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; line-height: 1.4; color: #fafafa; white-space: nowrap; vertical-align: 1px; }
+.road-items .road-early svg { transform: none; }
+.road-early-note { display: block; margin-top: 7px; font-size: 13px; line-height: 1.6; color: #a1a1a8; }
 
 /* Tokenomics: the supply as one tall segmented bar with its table. */
 .tk-card { margin-top: 26px; padding: 26px 28px 18px; border-radius: 26px; border: 1px solid #ffffff2e; background: linear-gradient(160deg, #ffffff10, #ffffff03 45%, #ffffff08), #0b0b0d; box-shadow: inset 0 1px 0 #ffffff1f; }
@@ -352,4 +357,3 @@
   .slab-float, .node-pulse, .orbit-spark, .lock-orbit-front, .lock-orbit-back, .hero-scroll svg { animation: none !important; }
 }
 
-.road-progress { display: block; margin-top: 7px; padding-left: 12px; border-left: 2px solid rgba(255,255,255,.22); color: #a1a1aa; font-size: 12px; line-height: 1.65; }
