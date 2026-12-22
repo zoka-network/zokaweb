@@ -4,9 +4,8 @@ The public website for **ZOKA QUANTIC**, a blockchain with zero-knowledge proofs
 and private payments by default, with post-quantum note encryption and hybrid
 signatures already implemented. Zenith was
 the foundation of the node, wallets and transport. Its chain is retired.
-**Zoka Quantic Testnet** is live with test coins; **Zoka Quantic Mainnet** is coming soon,
-after the complete post-quantum protocol and external review, with a target of
-Q4 2027.
+**Zoka Quantic Testnet** is live with test coins; **Zoka Quantic Mainnet** launches
+in the first quarter of 2027 with the complete post-quantum protocol.
 
 Built with Vite, React, TypeScript and Tailwind.
 
@@ -64,16 +63,19 @@ of Docs, in a Project group apart from the how-to guides. The site map's
 Learn column links straight to them, and so does Tech:
 
 - **Roadmap** (`Roadmap.tsx`, `#docs/roadmap`): done in 2026, then 2027 and
-  2028 in order, without dates. The one target is the mainnet's, Q4 2027, and
-  only once the external review passes. Team checkpoints retire as the
-  network grows; the iOS wallet comes as adoption grows.
+  2028 in order. The one date is the mainnet's: the first quarter of 2027.
+  Every step keeps the year it was planned for; a step finished early stays in
+  its year with a glass check and "Done, ahead of schedule" (the official
+  pool, live on the testnet since 18 December 2026). Team checkpoints retire
+  as the network grows; the iOS wallet comes as adoption grows.
 - **Tokenomics** (`Tokenomics.tsx`, `#docs/tokenomics`): Quantic Testnet v3's
   supply as the node computes it (`crates/zoka-pq-pool/src/ledger.rs`):
-  23,000,000 ZKA, of which 5,000,000 go to the team at genesis for
-  development and 18,000,000 are mined (12 ZKA per block for 1,051,200
-  blocks, then 6 ZKA for 897,600). It shows a tall segmented bar with its
-  table, in a one-hue grey ramp checked with a palette validator. Mainnet
-  economics are not final.
+  23,000,000 ZKA, of which 5,000,000 are the project's treasury at genesis
+  (Development 2,500,000, Liquidity 1,500,000 and Community 1,000,000, in
+  three wallets with public view keys) and 18,000,000 are mined (12 ZKA per
+  block for 1,051,200 blocks, then 6 ZKA for 897,600). It shows a tall
+  segmented bar with its table, in a one-hue grey ramp checked with a palette
+  validator. The mainnet keeps these rules, with ZOKA as its ticker.
 
 The glass objects (`GlassVisuals.tsx`: `PrivateNote`, `StarkLayers`,
 `XWingLock`, `NodeCubes`) are CSS 3D and SVG; there are no images.
