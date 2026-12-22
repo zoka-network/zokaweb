@@ -93,6 +93,20 @@ describe("the home", () => {
     expect(within(stratum).getByRole("link", { name: "the official pool" })).toHaveAttribute("href", "#docs/pool");
   });
 
+  it("dates the mainnet by its quarter in Technology, and says who signs checkpoints", () => {
+    window.history.replaceState(null, "", "/#tech");
+    render(<Index />);
+    const tech = screen.getByRole("dialog");
+    const text = tech.textContent ?? "";
+    expect(text).toMatch(/launching in the first quarter of 2027/);
+    expect(text).not.toMatch(/February|Q4 2027/);
+    expect(within(tech).getByText("Hybrid signatures · Ed25519 + ML-DSA-65")).toBeInTheDocument();
+    expect(text).toMatch(/two of the three authority keys/);
+    expect(text).toMatch(/four of six/);
+    expect(text).toMatch(/optional Tor mode/i);
+    expect(text).not.toMatch(/external review|not audited/i);
+  });
+
   it("splits the 23,000,000 ZKA in Docs exactly as the node issues them", () => {
     const docs = openDocs("tokenomics");
     expect(within(docs).getByRole("heading", { level: 3, name: "Tokenomics" })).toBeInTheDocument();
