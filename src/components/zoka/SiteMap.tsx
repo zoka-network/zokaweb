@@ -29,6 +29,7 @@ const siteMap: { title: string; links: MapLink[] }[] = [
       { label: "Download ZSilent", href: "#download" },
       { label: "ZKAPriv for Android", href: "#docs/android" },
       { label: "CLI miner", href: "#docs/cli-miner" },
+      { label: "Mine with the pool", href: "#docs/pool" },
       { label: "Mine with XMRig", href: "#docs/stratum" },
       { label: "Run a node", href: "#docs/node" },
       { label: "Verify downloads", href: "#docs/verify" },

@@ -68,7 +68,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
         <li>Check your wallet balance. The initial reward is 12 test ZKA per block; it becomes spendable after 60 blocks, about two hours at the 120-second target.</li>
       </Steps>
       <p>RandomX (<code>rx/0</code>) is designed for CPUs. GPU mining is possible with compatible software, but it is not the recommended path for this algorithm. Solo rewards are irregular: finding no block for a while is possible even when mining works.</p>
-      <p>For other computers on your network and the CLI node, see <a href="#docs/stratum">the Stratum guide</a>.</p>
+      <p>For other computers on your network and the CLI node, see <a href="#docs/stratum">the Stratum guide</a>. To be paid more often, without waiting to find a block alone, <a href="#docs/pool">mine with the pool</a>.</p>
     </>,
   },
   {
@@ -96,25 +96,27 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
     </>,
   },
   {
-    id: "pool", title: "Mine with the official pool", summary: "Share CPU work and receive rewards directly in your wallet.",
+    id: "pool", title: "Mine with the pool", summary: "XMRig and your address: no node to run, rewards more often.",
     body: <>
-      <p>The official Quantic Testnet pool works with XMRig and a published testnet address. You do not need to run a local node to mine through it. The pool combines accepted work and pays miners directly in each block's reward outputs; it never holds your spending keys.</p>
+      <p>The official pool runs on the testnet at <External href={POOL_URL}>testnet-pool.zoka.network</External>. It is the simplest way to mine: you only need XMRig and your wallet's short address, and no node runs on the mining computer. The pool adds up the work of all its miners, so you get a share of the blocks it finds instead of waiting to find one alone. Every block the pool finds pays its miners in its own coinbase: the pool never holds your coins, and there is nothing to withdraw.</p>
       <Steps>
-        <li>Copy your public receive address from ZSilent, ZKAPriv or the web wallet, and let the wallet finish publishing it.</li>
-        <li>Open the <External href={POOL_URL}>pool dashboard</External> and use Connect to generate an XMRig command with your address and worker name.</li>
-        <li>Start XMRig. Check your worker's accepted shares, estimated hashrate and reward history on the dashboard.</li>
+        <li><strong>Copy your short address.</strong> Open Receive in ZSilent, ZKAPriv or the web wallet and copy the address that starts with <code>zqtest2</code>. The wallet publishes it, and the pool pays the address you log in with.</li>
+        <li><strong>Build your command.</strong> Open the pool's <External href={`${POOL_URL}/connect`}>Connect page</External>, paste the address and name the machine. It writes the XMRig command and its <code>config.json</code>; nothing you type there leaves your browser.</li>
+        <li><strong>Start XMRig.</strong> Run the command, or save the <code>config.json</code> in XMRig's folder and start XMRig with no options. Use XMRig 6.25.0 from <External href="https://github.com/xmrig/xmrig/releases/tag/v6.25.0">its official releases</External>. Within a minute or two the pool adjusts to your machine; look up your address on the pool's page to follow its work and its payouts.</li>
       </Steps>
-      <Code>{"xmrig -a rx/0 -o stratum.testnet.pool.zoka.network:3333 -u YOUR_PUBLISHED_TESTNET_ADDRESS -p pc"}</Code>
-      <p>Rewards arrive as private mining notes and mature after 60 blocks. There is no custodial balance to withdraw: the dashboard's pending work is accounting for future block rewards. Small balances can carry forward and individual rewards can be below the configured payout target.</p>
-      <p>The testnet pool charges 0%. The planned mainnet fee is 1%, paid to a separate pool wallet with a public view key. Test coins have no monetary value.</p>
-      <p>The operator coordinates work and payouts; this is not yet a decentralized P2Pool network. You can also <a href="#docs/stratum">mine solo through your own node</a>.</p>
+      <Code>{"xmrig -o stratum.testnet.pool.zoka.network:3333 -a rx/0 -u zqtest2… --rig-id pc"}</Code>
+      <p>The user (<code>-u</code>) is your short <code>zqtest2…</code> address. The worker's name comes from <code>--rig-id</code> or, without it, from the password (<code>-p</code>): letters, digits, <code>.</code>, <code>_</code> and <code>-</code>, up to 32. A name lets you tell your machines apart; they all pay the same address.</p>
+      <h4>How you are paid</h4>
+      <p>Each share you send counts toward your credit, and each block the pool finds is split by the work of the latest shares. A block pays the miners with the most credit in its own coinbase, up to 16 outputs. The minimum payout is 1 ZKA: a smaller credit is carried over and paid in a later block. Payouts are private notes, spendable after 60 blocks, like any block reward. The fee on the testnet is 0%, and test coins have no value.</p>
+      <p>Logging in tells the pool which address mines from which IP, and anyone who looks that address up on the pool's page sees its work. Mine to a wallet you use only for mining; XMRig can also connect through Tor with <code>-x 127.0.0.1:9050</code>. The Zoka team runs the pool and keeps its account of shares. To mine on your own, through your own node, see <a href="#docs/stratum">XMRig &amp; Stratum</a>.</p>
+      <div className="flex flex-wrap gap-5"><External href={POOL_URL}>Open the pool</External><External href={`${POOL_URL}/connect`}>Connect page</External></div>
     </>,
   },
   {
     id: "stratum", title: "XMRig & Stratum", summary: "Mine solo through your node, on one PC or your LAN.",
     body: <>
       <p>XMRig is the miner; ZSilent or the CLI package supplies the running node. On the testnet the node does not mine by itself, and XMRig alone cannot synchronize or validate the Zoka chain. Use XMRig 6.25.0, the version Zoka is tested with, from <External href="https://github.com/xmrig/xmrig/releases/tag/v6.25.0">its official releases</External>, and verify its published checksum; the CLI package downloads and checks it with <code>2-get-xmrig.cmd</code> or <code>./zoka-miner.sh get-xmrig</code>.</p>
-      <p>For shared rewards without a local node, see <a href="#docs/pool">the official mining pool</a>.</p>
+      <p>The simple option is <a href="#docs/pool">the official pool</a>: XMRig and your short address, with no node of your own, and a share of every block the pool finds. This guide is for mining on your own, through your own node, where each block you find is entirely yours.</p>
       <h4>Option A · ZSilent</h4>
       <Steps>
         <li>Open <strong>Stratum</strong> and enable the server, for this PC only or for your local network too.</li>
@@ -141,7 +143,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
     body: <>
       <p>ZSilent runs a full node alongside your wallet. The CLI miner runs one too. Both validate blocks locally. Nodes talk over QUIC with iroh, with hybrid X25519MLKEM768 TLS and an ML-DSA-65 signature on every connection. Zoka's relays (relay1 and relay2.zoka.network, with n0's as a fallback) let nodes behind NAT reach each other, so you do not open router ports.</p>
       <p>Node {NODE_VERSION} and ZSilent {ZSILENT_VERSION} include two always-on server seeds with fixed public addresses. New nodes can reach them directly even while the team's PC is off. Seed2 also serves Tor mode through its onion address. The servers share a provider and data center, so independent operators still matter. A checkpoint counts only when two of the three authority keys sign it: the team's PC and the two servers.</p>
-      <p>Update to node 5.3.0 or newer (the latest is {NODE_VERSION}), or ZSilent 5.3.0 or newer, before block 25,000. From that block a block can pay several addresses; an older node refuses the first one and stays behind. The update keeps your wallet and your chain.</p>
+      <p>Since block 25,000 a block can pay several addresses. A node older than 5.3.0 refused the first of those blocks and stays behind: update to node or ZSilent {NODE_VERSION}. The update keeps your wallet and your chain.</p>
       <Steps>
         <li>Start ZSilent or the CLI node. A new node finds the network through the seeds built into the release, pinned by their endpoint id and key fingerprint, and learns more peers from them.</li>
         <li>Watch peers, height and synchronization on the dashboard or in <strong>Node</strong>, which also shows the latest checkpoint and your node's identity. In the CLI, run the <code>status</code> command.</li>
@@ -169,7 +171,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
         <li>To see your balance on ZokaScan, copy your wallet's <strong>view key</strong> (<code>zqtestview2…</code>): in ZSilent, Settings → Security, <strong>Show view key</strong>; with the CLI miner, <code>show-view-key.cmd</code> or <code>./zoka-miner.sh view-key</code>. Paste it in <strong>My wallet</strong>. The page opens your notes inside your browser, and the key never leaves it.</li>
       </Steps>
       <p>A view key sees every payment of its wallet and its balance, and it cannot spend: spending needs the recovery phrase, since a Zoka Quantic wallet has no separate spend key. Share it only as you would a bank statement; it cannot be revoked.</p>
-      <p>Public data includes block heights, times, transaction hashes, fees and subsidy amounts. Private payment recipients, amounts and memos are not an address balance page. The public genesis allocation is a declared exception.</p>
+      <p>Public data includes block heights, times, transaction hashes, fees and subsidy amounts. Private payment recipients, amounts and memos are not shown, and there is no public balance page for an address: only a view key opens one. The genesis allocation is a declared exception: its amount is public.</p>
     </>,
   },
   {
@@ -216,7 +218,7 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
     id: "exchanges", title: "For exchanges", summary: "Deposits by customer code and withdrawals that are never paid twice.",
     body: <>
       <p>An exchange runs its own node and a wallet server next to it: <code>zoka quantic-pq-wallet-rpc</code>, a JSON-RPC 2.0 server on loopback with a bearer token. Each customer gets an <strong>integrated address</strong> (<code>zqtesti2…</code>): the exchange's address with that customer's code inside. The payer's wallet writes the code into the encrypted memo, so it cannot be forgotten. ZSilent, ZKAPriv, the web wallet and the command line pay these addresses.</p>
-      <p>Withdrawals carry a <code>request_id</code>: retrying a call returns the same withdrawal, never a second payment. A deposit is final when the team's signed checkpoints cover it. The same software and methods will run on the mainnet; only <code>--network</code> changes. Update the exchange's node to 5.3.0 or newer before block 25,000, or it stops at the first block that pays several addresses.</p>
+      <p>Withdrawals carry a <code>request_id</code>: retrying a call returns the same withdrawal, never a second payment. A deposit is final when the team's signed checkpoints cover it. The same software and methods will run on the mainnet; only <code>--network</code> changes. Keep the exchange's node up to date: a node older than 5.3.0 stopped at block 25,000, the first block that pays several addresses.</p>
       <div className="flex flex-wrap gap-5"><External href={EXCHANGE_GUIDE}>Exchange integration guide</External></div>
     </>,
   },
