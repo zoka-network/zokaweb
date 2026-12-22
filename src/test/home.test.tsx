@@ -49,7 +49,7 @@ describe("the home", () => {
     expect(within(nav).queryByText("Tokenomics")).toBeNull();
   });
 
-  it("shows the roadmap in Docs, in original planned years, with early progress beside its milestone", () => {
+  it("shows the roadmap in Docs, each step in its year, and marks what was done ahead of schedule", () => {
     const docs = openDocs("roadmap");
     expect(within(docs).getByRole("heading", { level: 3, name: "Roadmap" })).toBeInTheDocument();
     expect(within(docs).getByText("Project · Zoka Quantic")).toBeInTheDocument();
@@ -60,12 +60,20 @@ describe("the home", () => {
     expect(within(roadmap).getByText("Target: Q1 2027")).toBeInTheDocument();
     expect(within(roadmap).getByText("Team checkpoints retired as the network grows")).toBeInTheDocument();
     expect(within(roadmap).getByText(/An iOS wallet as adoption grows/)).toBeInTheDocument();
-    // Early completion dates do not move the original milestone years.
-    const others = (roadmap.textContent ?? "").replace("Target: Q1 2027", "");
-    expect(others).toMatch(/Ahead of schedule.*December 2026/);
-    expect(others).toMatch(/ZSilent pool tab still planned/);
-    expect(others).toMatch(/Decentralized P2Pool-style coordination remains planned/);
-    expect(others).not.toMatch(/external review|audit/i);
+    const stage = (year: string) => within(roadmap).getByRole("heading", { level: 4, name: year }).closest("li")!;
+    // The official pool stays in 2027, where mining pools were planned, marked done early.
+    const early = within(roadmap).getAllByText("Done, ahead of schedule");
+    expect(early).toHaveLength(1);
+    expect(stage("2027")).toContainElement(early[0]);
+    expect(early[0].closest("li")).toHaveTextContent(/^Mining pools: the official pool, without custody/);
+    expect(early[0].closest("li")).toHaveTextContent(/since 18 December 2026, at testnet-pool\.zoka\.network/);
+    // What the pool does not do yet stays pending, in its year.
+    expect(within(stage("2027")).getByText("A pool tab in ZSilent, and support for Monero pool software").closest("li")).not.toHaveTextContent("ahead of schedule");
+    expect(within(stage("2028")).getByText(/Decentralized shared mining in the style of P2Pool/).closest("li")).not.toHaveTextContent("ahead of schedule");
+    // The mainnet's quarter is the only target, and nothing waits for an outside review.
+    const text = docs.textContent ?? "";
+    expect(text).not.toMatch(/February|Q4 2027/);
+    expect(text).not.toMatch(/external review|audit/i);
   });
 
   it("splits the 23,000,000 ZKA in Docs exactly as the node issues them", () => {

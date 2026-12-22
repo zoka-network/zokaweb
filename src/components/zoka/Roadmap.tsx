@@ -1,13 +1,21 @@
 import { Check } from "lucide-react";
 
-// The roadmap page of Docs (#docs/roadmap): what is done, then 2027 and 2028
-// in their original planned years; early work stays beside its original milestone.
+// The roadmap page of Docs (#docs/roadmap): what is done, then 2027 and 2028.
+// Every step keeps the year it was planned for. A step finished early stays in
+// its year, with a check and "Done, ahead of schedule" beside it. The only
+// date is the mainnet's: the first quarter of 2027.
+
+interface Item {
+  text: string;
+  /** Finished before its year: what was done, and since when. */
+  early?: string;
+}
 
 interface Stage {
   year: string;
   status: string;
   done?: boolean;
-  items: { text: string; progress?: string }[];
+  items: Item[];
   mainnet?: { name: string; target: string };
 }
 
@@ -25,6 +33,7 @@ const stages: Stage[] = [
       { text: "Zoka's own relays, with n0's as a fallback" },
       { text: "An exchange kit: integrated deposit addresses and a JSON-RPC wallet server" },
       { text: "Blocks that pay up to 64 addresses, the base for mining pools, from block 25,000" },
+      { text: "Blocks stored in a compact binary format, and pending payments kept on disk" },
     ],
   },
   {
@@ -32,7 +41,11 @@ const stages: Stage[] = [
     status: "Next, in order",
     items: [
       { text: "Formats frozen on the testnet, reached by upgrades, not restarts" },
-      { text: "Mining pools: Monero pool software and a pool tab in ZSilent", progress: "Ahead of schedule · Official XMRig pool live in December 2026, with rewards paid directly to miners. ZSilent pool tab still planned." },
+      {
+        text: "Mining pools: the official pool, without custody",
+        early: "Live on the testnet since 18 December 2026, at testnet-pool.zoka.network: XMRig mines through it, each block pays its miners in its own coinbase, and the fee on the testnet is 0%.",
+      },
+      { text: "A pool tab in ZSilent, and support for Monero pool software" },
       { text: "A bug bounty: the network reviewed by its team and its users" },
     ],
     mainnet: { name: "Zoka Quantic Mainnet", target: "Target: Q1 2027" },
@@ -41,7 +54,7 @@ const stages: Stage[] = [
     year: "2028",
     status: "After mainnet",
     items: [
-      { text: "Shared mining without custody, in the style of P2Pool", progress: "Partly ahead of schedule · Direct rewards without a custodial pool wallet are live in December 2026. Decentralized P2Pool-style coordination remains planned." },
+      { text: "Decentralized shared mining in the style of P2Pool, with no pool operator" },
       { text: "Team checkpoints retired as the network grows" },
       { text: "Metadata privacy: Dandelion++ relay and better Tor (always optional)" },
       { text: "Payment proofs and a payments API for merchants" },
@@ -55,8 +68,8 @@ const Roadmap = () => (
   <>
     <p>
       Testnet v3 already runs the post-quantum private pool, and it changes through network upgrades without restarting
-      the chain. Mainnet is targeted for the first quarter of 2027 (January–March), with the same protocol
-      and upgrades that preserve the chain.
+      the chain. The mainnet launches in the first quarter of 2027 with the same protocol, and it never restarts either:
+      it changes through upgrades too.
     </p>
     <ol className="road" aria-label="Roadmap">
       {stages.map((stage) => (
@@ -71,13 +84,25 @@ const Roadmap = () => (
             </div>
             <ul className="road-items">
               {stage.items.map((item) => (
-                <li key={item.text}>
-                  {stage.done ? (
+                <li key={item.text} className={item.early ? "road-item-early" : undefined}>
+                  {stage.done || item.early ? (
                     <Check size={14} strokeWidth={2} aria-hidden="true" />
                   ) : (
                     <span className="road-bullet" aria-hidden="true" />
                   )}
-                  <span>{item.text}{item.progress && <small className="road-progress">{item.progress}</small>}</span>
+                  <span>
+                    {item.text}
+                    {item.early && (
+                      <>
+                        {" "}
+                        <span className="road-early">
+                          <Check size={11} strokeWidth={2.4} aria-hidden="true" />
+                          Done, ahead of schedule
+                        </span>
+                        <span className="road-early-note">{item.early}</span>
+                      </>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -91,7 +116,10 @@ const Roadmap = () => (
         </li>
       ))}
     </ol>
-    <p className="road-note">Original planned years are preserved. Progress notes identify work delivered early; remaining steps can move as the network needs.</p>
+    <p className="road-note">
+      Each step keeps the year it was planned for. A step finished early stays in its year, marked done ahead of
+      schedule. Order, not dates, except the mainnet's: a step moves if the network needs it.
+    </p>
   </>
 );
 
