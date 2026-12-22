@@ -76,6 +76,23 @@ describe("the home", () => {
     expect(text).not.toMatch(/external review|audit/i);
   });
 
+  it("guides miners to the official pool, and points the XMRig guide to it", () => {
+    const docs = openDocs("pool");
+    expect(within(docs).getByRole("heading", { level: 3, name: "Mine with the pool" })).toBeInTheDocument();
+    const text = docs.textContent ?? "";
+    expect(text).toContain("stratum.testnet.pool.zoka.network:3333");
+    expect(text).toMatch(/-u zqtest2… --rig-id/);
+    expect(text).toMatch(/minimum payout is 1 ZKA: a smaller credit is carried over/);
+    expect(text).toMatch(/spendable after 60 blocks/);
+    expect(text).toMatch(/fee on the testnet is 0%/);
+    for (const link of within(docs).getAllByRole("link", { name: "Connect page" })) {
+      expect(link).toHaveAttribute("href", "https://testnet-pool.zoka.network/connect");
+    }
+    cleanup();
+    const stratum = openDocs("stratum");
+    expect(within(stratum).getByRole("link", { name: "the official pool" })).toHaveAttribute("href", "#docs/pool");
+  });
+
   it("splits the 23,000,000 ZKA in Docs exactly as the node issues them", () => {
     const docs = openDocs("tokenomics");
     expect(within(docs).getByRole("heading", { level: 3, name: "Tokenomics" })).toBeInTheDocument();
