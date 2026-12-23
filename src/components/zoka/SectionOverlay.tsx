@@ -2,6 +2,7 @@ import { useRef } from "react";
 import TechSection from "./TechSection";
 import DocsSection from "./DocsSection";
 import DownloadSection from "./DownloadSection";
+import MainnetSection from "./MainnetSection";
 import { EXPLORER_URL, REPO_BASE, NETWORK_REPO, WALLET_REPO, MOBILE_REPO, WEB_WALLET_REPO, FAUCET_REPO } from "./links";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, Github, Boxes, ScanLine, Hash, KeyRound } from "lucide-react";
@@ -246,6 +247,16 @@ const content: Record<SectionKey, { eyebrow: string; title: React.ReactNode; bod
     eyebrow: "II. TECH · PRIVACY FROM END TO END",
     title: "Private by default. Built to evolve.",
     body: <TechSection />,
+  },
+  mainnet: {
+    eyebrow: "VII. MAINNET · FIRST QUARTER OF 2027",
+    title: (
+      <>
+        Written down before block 1.<br />
+        <span className="text-muted-foreground">Zoka Quantic Mainnet.</span>
+      </>
+    ),
+    body: <MainnetSection />,
   },
   download: {
     eyebrow: "III. DOWNLOAD · TESTNET CLIENTS",

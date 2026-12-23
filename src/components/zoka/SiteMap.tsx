@@ -39,6 +39,7 @@ const siteMap: { title: string; links: MapLink[] }[] = [
     title: "Learn",
     links: [
       { label: "Technology", href: "#tech" },
+      { label: "Mainnet", href: "#mainnet" },
       { label: "Roadmap", href: "#docs/roadmap" },
       { label: "Tokenomics", href: "#docs/tokenomics" },
       { label: "Documentation", href: "#docs" },

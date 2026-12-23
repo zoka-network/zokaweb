@@ -4,7 +4,7 @@ import { TESTNET_NAME, TESTNET_STATUS } from "./network";
 
 const DownloadSection = () => (
   <div className="space-y-9">
-    <p className="section-notice"><span className="status-dot" />{TESTNET_NAME} · {TESTNET_STATUS}. Test coins only. Mainnet coming soon.</p>
+    <p className="section-notice"><span className="status-dot" />{TESTNET_NAME} · {TESTNET_STATUS}. Test coins only. <a href="#mainnet" className="text-link">Mainnet coming soon →</a></p>
     <p>Choose how you join the network. ZSilent is the official desktop wallet. The CLI miner runs the same node from a terminal. The web wallet opens in your browser. Your keys stay with you.</p>
     <div className="download-grid">
       <article className="download-card download-card-featured">

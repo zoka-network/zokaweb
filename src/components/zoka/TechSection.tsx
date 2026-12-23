@@ -22,7 +22,7 @@ const TechSection = () => <div className="space-y-14">
     <div className="journey-grid">
       <article><span className="card-label">01 · Our foundation</span><h4>Zenith</h4><p>Our first network built the foundation: the Rust node, wallets, CPU mining and Tor connectivity. It also exposed limits in the original transaction privacy. Those lessons shaped Quantic. Zenith is retired; its balances and addresses do not migrate.</p></article>
       <article className="journey-current"><span className="card-label">02 · Live, with test coins</span><h4>{TESTNET_NAME}</h4><p>Testnet v3, started in November 2026, runs the post-quantum pool: STARK spend proofs with fixed payment shapes, X-Wing note encryption, ML-DSA node identities and checkpoints signed by two of three authority keys. It replaced testnet v2 (29 October 2026), which replaced testnet v1 and its Halo 2 proofs. We test the full user experience in public.</p></article>
-      <article><span className="card-label">03 · Coming soon</span><h4>{MAINNET_NAME}</h4><p>The destination: private payments with the complete post-quantum protocol, launching in the first quarter of 2027. Testnet coins never turn into mainnet coins.</p></article>
+      <article><span className="card-label">03 · Coming soon</span><h4>{MAINNET_NAME}</h4><p>The destination: private payments with the complete post-quantum protocol, launching in the first quarter of 2027. Testnet coins never turn into mainnet coins.</p><a className="text-link mt-4" href="#mainnet">Its parameters, frozen →</a></article>
     </div>
   </section>
 

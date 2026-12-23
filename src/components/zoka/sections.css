@@ -193,3 +193,51 @@
 .eco-mobile-name { display: inline-flex; align-items: center; gap: 8px; font-family: 'Inter', sans-serif; font-size: 15px; color: #f4f4f5; }
 .eco-mobile-where { grid-column: 1; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .04em; color: #8a8a92; }
 .eco-mobile-arrow { grid-column: 2; grid-row: 1 / span 2; color: #77777e; }
+
+/* Mainnet (#mainnet): the frozen parameters, the opening, the treasury, the apps at launch and verification.
+   Glass and pills like the rest of the site; pink only on the figures. */
+.quantic-status-link { color: inherit; text-decoration: underline; text-decoration-color: #ffffff4d; text-underline-offset: 4px; transition: color .25s, text-decoration-color .25s; }
+.quantic-status-link:hover { color: #fff; text-decoration-color: #f2abd0; }
+.section-notice .text-link { font-size: inherit; }
+.mn-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.mn-glance li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 22px; border-radius: 999px; border: 1px solid #ffffff2e; background: linear-gradient(180deg, #ffffff10, #ffffff03); box-shadow: inset 0 1px 0 #ffffff1f; }
+.mn-glance span { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #a1a1a8; }
+.mn-glance strong { font-size: 17px; font-weight: 500; letter-spacing: -.01em; color: #f2abd0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mn-card { padding: 22px 26px 10px; border-radius: 26px; border: 1px solid #ffffff2e; background: linear-gradient(160deg, #ffffff10, #ffffff03 45%, #ffffff08), #0b0b0d; box-shadow: inset 0 1px 0 #ffffff1f; }
+.mn-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.6; }
+.mn-table th, .mn-table td { padding: 12px 18px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid #ffffff14; font-weight: 300; color: #d4d4d8; }
+.mn-table thead th { padding-top: 0; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: #77777e; }
+.mn-table tbody th { width: 18%; font-weight: 500; color: #fafafa; }
+.mn-table td:last-child { width: 30%; color: #8b8b92; }
+.mn-table tbody tr:last-child th, .mn-table tbody tr:last-child td { border-bottom: 0; }
+.mn-table code { font-family: 'JetBrains Mono', monospace; font-size: .92em; color: #ececef; overflow-wrap: anywhere; }
+.mn-table td:last-child code { color: #a1a1a8; }
+.mn-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mn-treasury { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.mn-treasury li { padding: 20px 22px 22px; border-radius: 22px; border: 1px solid #ffffff24; background: linear-gradient(160deg, #ffffff0d, #ffffff02); }
+.mn-treasury h4 { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: #a1a1a8; }
+.mn-treasury strong { display: block; margin: 10px 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #f2abd0; font-variant-numeric: tabular-nums; }
+.mn-treasury p { font-size: 13px; line-height: 1.6; color: #a1a1a8; }
+.mn-app h3 { margin-top: 26px; }
+.mn-soon { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 9px 16px; border-radius: 999px; border: 1px solid #ffffff40; background: linear-gradient(180deg, #ffffff12, #ffffff03); box-shadow: inset 0 1px 0 #ffffff1f; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #e4e4e7; }
+.mn-steps { font-size: 14px; line-height: 1.8; }
+.mn-steps code, .mn-fingerprint code { font-family: 'JetBrains Mono', monospace; font-size: .9em; color: #dacdda; }
+.mn-fingerprint { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .mn-flow { grid-template-columns: minmax(0, 1fr); }
+  .mn-treasury { grid-template-columns: minmax(0, 1fr); }
+  .mn-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mn-app .mn-soon { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-self: end; }
+}
+@media (max-width: 639px) {
+  .mn-card { padding: 18px 16px 6px; }
+  .mn-table thead { display: none; }
+  .mn-table tr { display: block; padding: 12px 0; border-bottom: 1px solid #ffffff14; }
+  .mn-table tbody tr:last-child { border-bottom: 0; }
+  .mn-table th, .mn-table td, .mn-table td:last-child, .mn-table tbody th, .mn-table tbody tr:last-child th, .mn-table tbody tr:last-child td { display: block; width: auto; border: 0; padding: 2px 0; }
+  .mn-table td::before { content: attr(data-label) " · "; font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: #77777e; }
+  .mn-glance { grid-template-columns: minmax(0, 1fr); }
+  .mn-glance li { padding: 10px 18px; gap: 10px; }
+  .mn-glance strong { font-size: 15px; }
+  .mn-app .mn-soon { margin-top: 12px; }
+}
