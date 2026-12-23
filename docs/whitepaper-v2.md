@@ -1,16 +1,21 @@
 # ZOKA QUANTIC
 
-## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 2.10 (Design Draft)
+## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 3.0 (Mainnet Parameters)
 
-**Status:** Design draft, revised on 22 December 2026 against the source code. **Zoka Quantic**
+**Status:** Revised on 23 December 2026 against the source code (node 5.5.0). This version
+fixes the parameters of **Zoka Quantic Mainnet** (section 2.1). After its genesis they change
+only through network upgrades at an announced height, tried on the testnet first. Two values
+are set on launch day and published with the release that carries them: the hash of block 1
+and the opening time. **Zoka Quantic**
 is a blockchain with zero-knowledge proofs and private payments by default. Its private pool
 is post-quantum by design: spends are proven with hash-based STARKs, notes are encrypted with
 X-Wing, and nodes and checkpoints sign with ML-DSA-65. It has two separate networks, each
 with its own genesis: **Zoka Quantic Testnet**, with test coins, whose current chain
 (testnet v3) runs this protocol since its genesis on 11 November 2026 and changes through
 network upgrades at an announced height instead of restarts, with the desktop wallet
-ZSilent 5.4.1, the Android wallet ZKAPriv 4.2.3, a web wallet and a CLI miner for Windows and
-Linux; and **Zoka Quantic Mainnet**, which launches in the first quarter of 2027 with this protocol. Two
+ZSilent 5.5.0, the Android wallet ZKAPriv 4.2.3, a web wallet and a CLI miner for Windows and
+Linux; and **Zoka Quantic Mainnet**, which launches in the first quarter of 2027 with this
+protocol and the parameters of section 2.1. Two
 earlier testnet chains were replaced: testnet v1 (23 to
 29 October 2026) ran the Ironwood and Halo 2 design, and testnet v2 (29 October to
 11 November 2026) the first version of the STARK pool. **Zenith**, ZOKA's first network, was
@@ -76,19 +81,22 @@ The design combines:
 2. **X-Wing note envelopes**: X25519 and ML-KEM-768 (NIST FIPS 203), with
    ChaCha20-Poly1305 (section 4.3).
 3. **Addresses** carrying the owner's digest and an X-Wing key: about 1,760 characters,
-   shared as a 57-character **short address** that the nodes resolve (section 4.4).
+   shared as a **short address** that the nodes resolve: on the mainnet `ZQ…`, always 63
+   characters, with room for an exchange's customer code; on the testnet 57 characters
+   (section 4.4).
 4. **ML-DSA-65** (NIST FIPS 204) node identities, bound to each hybrid TLS connection, and
    hybrid Ed25519 + ML-DSA-65 checkpoints (section 4.7).
 5. **A coinbase without a proof and a compact state commitment**: a few kilobytes per block
    reward and a few hundred bytes of state per block (sections 6 and 7).
 6. **Network upgrades at a height**, never restarts: proof v4, three to ten times smaller,
-   took effect at block 10,000 (section 4.8).
+   took effect at block 10,000 on the testnet, and the mainnet uses it from block 1
+   (section 4.8).
 
 Consensus is RandomX proof of work (`rx/0`, which XMRig mines unmodified through a Stratum
 server built into the node) with a 120-second target, ASERT difficulty and chain selection
-by accumulated work. The token is **ZKA**, capped at 23,000,000, of which
-5,000,000 are issued at genesis as the project's treasury, in wallets anyone can read
-(section 8).
+by accumulated work. The token is **ZOKA** on the mainnet (**ZKA** on the testnet), capped
+at 23,000,000, of which 5,000,000 are issued at genesis as the project's treasury, in
+wallets anyone can read (section 8).
 
 ---
 
@@ -147,6 +155,7 @@ with its own genesis allocation.
 | STARK pool transactions: hash-based notes and nullifiers, one proof per transaction for ownership, membership, ranges and balance; fixed shapes of two, four or eight inputs and two outputs, with an exact fee | Live on the testnet |
 | Proof v4, a narrower circuit three to ten times smaller (section 4.8) | Live since block 10,000 (26 November 2026), as a network upgrade |
 | X-Wing note envelopes, v2 addresses, 57-character short addresses, up to eight addresses per wallet and the nodes' address directory | Live on the testnet |
+| Mainnet addresses: one public form `ZQ…` of 63 characters, with the customer code inside, and the full `ZQKEY…` | Implemented in the released node; live from the mainnet genesis |
 | Full and incoming view keys | Live |
 | Integrated addresses for exchange deposits and a JSON-RPC wallet server (`zoka quantic-pq-wallet-rpc`) | Released (5.1.1) |
 | Coinbase without a proof (public value, hidden owner) and compact state commitments | Live on the testnet |
@@ -156,18 +165,20 @@ with its own genesis allocation.
 | Optional Tor mode | Live (node 4.0.3 and later) |
 | Hybrid Ed25519 + ML-DSA-65 checkpoints signed by two of three authority keys | Live |
 | Wallet command line (`zoka quantic-pq-wallet`) and the CLI miner for Windows and Linux | Released (5.1.1) |
-| ZSilent, the official desktop wallet | Released (5.4) |
+| ZSilent, the official desktop wallet | Released (5.5) |
 | ZKAPriv, the Android wallet, proving on the phone | Released (4.2) |
 | The web wallet, proving in the browser | Live at wallet.zoka.network |
 | Releases signed with a hybrid Ed25519 + ML-DSA-65 release key | Live since 5.1.0 |
 | Zoka Quantic Testnet v3 genesis and its three seeds | Live since 11 November 2026 |
 | Blocks that pay up to 64 addresses, split by weight (`--share-to` on a node's Stratum) | Live from block 25,000 (node 5.3.0) |
 | Blocks stored in a compact binary format (zstd) and the mempool kept on disk | Released (5.4.1) |
-| The official mining pool without custody: each block it finds pays its miners in its own coinbase | Live on the testnet since 18 December 2026 (testnet-pool.zoka.network); planned for 2027, done ahead of schedule |
+| The official mining pool without custody: each block it finds pays its miners in its own coinbase | Live on the testnet since 18 December 2026 (testnet-pool.zoka.network), with a 0% fee; planned for 2027, done ahead of schedule. Its fee on the mainnet is 1% |
 | Support for Monero pool software (fetch work, submit blocks) and a pool tab in ZSilent | Planned |
 | Decentralized shared mining (P2Pool-style), with no pool operator | Planned, after the mainnet |
 | Aggregating the proofs of a block | Planned, after the mainnet |
 | Code-signed (Authenticode) Windows binaries | Planned |
+| Zoka Quantic Mainnet parameters (section 2.1): chain id, coin, addresses, difficulty start, opening time, checkpoints bound to the genesis | Frozen in the released node (5.5.0) |
+| Mainnet builds of ZSilent, ZKAPriv, the web wallet and ZokaScan, one app per network | Implemented; published at launch |
 | Zoka Quantic Mainnet genesis | Target: Q1 2027 |
 | Multi-party trusted-setup ceremony | Dropped: STARKs have no trusted setup |
 | The first STARK pool format (testnet v2) | Retired, 11 November 2026 |
@@ -176,6 +187,59 @@ with its own genesis allocation.
 | Zenith, the rehearsal network | Retired, 21 October 2026 |
 
 The mainnet genesis is planned for the first quarter of 2027; the exact date is announced a week before.
+
+### 2.1 Zoka Quantic Mainnet: the Frozen Parameters
+
+These values are compiled into the released node and fixed by the mainnet's genesis. After
+it, none of them changes by restarting the network: each change is a network upgrade at an
+announced height, tried on the testnet first (section 4.8).
+
+| Parameter | Zoka Quantic Mainnet | Testnet v3, for comparison |
+|---|---|---|
+| Chain id | `zoka-quantic-mainnet`, with no version number: it never restarts | `zoka-quantic-testnet-v3` |
+| Coin | **ZOKA**; 1 ZOKA = 1,000,000 atoms | ZKA |
+| Supply | 23,000,000: a 5,000,000 premine in block 1 and 18,000,000 mined (section 8) | The same, in test coins |
+| Block 1 | Pays the premine; fixed in the binary by its hash, published on launch day | Fixed since 11 November 2026 |
+| Opening time | Fixed in the binary with block 1: no block after the genesis may be dated earlier | None |
+| Target block time | 120 seconds | 120 seconds |
+| Proof of work | RandomX (`rx/0`, mined with XMRig), with a seed derived from the chain id | The same, with its own seed |
+| Difficulty | ASERT anchored at block 2, half-life 30 minutes, starting at 16 bits, floor 12 bits | Anchored at block 1, half-life one hour, starting at 14 bits |
+| Timestamps | Later than the median of the last 11 blocks, at most 30 minutes ahead of the node's clock | At most two hours ahead |
+| Payments per block | Up to 16 besides the coinbase, about 11,500 a day; at most 32 MiB of transactions | The same |
+| Payment shapes and fee | Two, four or eight inputs and two outputs; exactly 100 atoms per input | The same |
+| Memo | 512 bytes, encrypted with the note | The same |
+| Anchor window | 30 blocks | The same |
+| Coinbase | Up to 64 outputs from block 2; spendable 60 blocks later | Up to 64 from block 25,000 |
+| Proof | Version 4 from block 1; version 3 is never valid | Version 4 from block 10,000 |
+| Addresses | Public `ZQ…`, always 63 characters, with the customer code inside; full `ZQKEY…`, about 1,760 characters | `zqtest2…` (57), deposit addresses `zqtesti2…` |
+| View keys | `zqview2…`; incoming only, `zqviewin2…` | `zqtestview2…`, `zqtestviewin2…` |
+| Note encryption | X-Wing (ML-KEM-768 + X25519) | The same |
+| Checkpoints | Hybrid Ed25519 + ML-DSA-65; two of three team keys at launch, four of six within six months; every signature binds the hash of block 1 | Two of three team keys |
+| Network | P2P protocol `/zoka/quantic-stark/3`, whose handshake refuses another chain; local API on port 9240 | Local API on port 9140 |
+
+**Why an opening time.** ASERT measures how far the chain runs ahead of or behind its
+schedule, counted from the time of block 2. Block 1 is mined before the launch, so the
+schedule cannot start there. And if block 2 could carry any time after block 1, whoever
+mined it first could date it a second later: the chain would appear hours behind and the
+difficulty would fall to the floor. The opening time closes that gap. Until 30 minutes before
+the opening, nodes do not build block 2; from then on they date it at the opening time. A
+block dated earlier is invalid. Whoever mines before the opening runs ahead of schedule, and
+ASERT raises the difficulty (section 7.1).
+
+**Why 16 bits and 30 minutes.** In a rehearsal of the mainnet, one PC mining with XMRig on two
+threads stayed close to the 120-second target at 16 bits; on the testnet, the network reaches
+that level whenever a miner with XMRig joins. A low start costs little and corrects itself; a high
+one could leave the chain still on launch day. With a half-life of 30 minutes, half the testnet's, a large miner
+who arrives or leaves moves the block time for half as long, and a block dated 30 minutes
+ahead makes the next one at most twice as cheap.
+
+**Checkpoints bound to the genesis.** A mainnet checkpoint signs
+`"zoka-signed-checkpoint-v3-genesis"`, the chain id, the hash of block 1, the height and the
+block's hash, separated by `0x1f` bytes. A signature made over another block 1, such as a
+rehearsal's, is not valid on the mainnet (section 7.4).
+
+The seeds are listed in the mainnet's own manifest, compiled into the binary and pinned by key
+like the testnet's (section 7.2), and are added before the launch.
 
 ---
 
@@ -205,7 +269,8 @@ It does **not** defend against:
    address can connect those identities off chain. Payments to it remain unlinkable on chain.
 4. A compromised recovery phrase or spending key. There is no recovery backdoor.
 5. Local disk compromise combined with knowledge of the wallet password.
-6. Holders of two of the three authority keys choosing which valid chain is canonical
+6. Holders of enough authority keys to meet the threshold (two of three at launch, four of
+   six within six months on the mainnet) choosing which valid chain is canonical
    (section 7.4). Those keys cannot make an invalid block valid.
 
 ---
@@ -317,13 +382,24 @@ checksum = first 4 bytes of BLAKE2b-256("ZokaPQAddress2__", prefix || payload)
 address  = prefix || Base58(payload || checksum)                 about 1,760 characters
 ```
 
-What wallets show and share is a **short address**, a fingerprint of the full one:
+What wallets show and share is a **short address**, a fingerprint of the full one. On the
+mainnet it is the **public address**, which also carries a customer code:
 
 ```
-digest = BLAKE2b-256("ZokaPQShort2____", the full address as written)
-short  = prefix || Base58(digest || first 4 bytes of BLAKE2b-256("ZokaPQShortSum2_", prefix || digest))
-                                                                 57 characters on the testnet
+digest   = BLAKE2b-256("ZokaPQShort2____", the full address as written)
+
+mainnet:
+public   = "ZQ" || Base58(0x01 || digest (32) || code (8, big-endian) || checksum (4))
+checksum = first 4 bytes of BLAKE2b-256("ZokaPQPublicZQ1_", "ZQ" || 0x01 || digest || code)
+                                                                 always 63 characters
+testnet:
+short    = prefix || Base58(digest || first 4 bytes of BLAKE2b-256("ZokaPQShortSum2_", prefix || digest))
+                                                                 57 characters
 ```
+
+A wallet's own mainnet address has code 0; a code other than 0 is a deposit address (below).
+The version byte keeps the Base58 part at 61 characters for any digest and code, so every
+mainnet address has the same length.
 
 - A short address carries no key: to pay it, a wallet asks its node for the full address and
   checks it against the digest before paying. The digest covers every character of the full
@@ -334,24 +410,33 @@ short  = prefix || Base58(digest || first 4 bytes of BLAKE2b-256("ZokaPQShortSum
   peers for a short address that someone is waiting for. The directory is kept by the nodes,
   not by consensus, and the full address works everywhere.
 - The checksum covers the network prefix: a testnet address does not decode as a mainnet one.
-- Prefixes: `zq2` (mainnet), `zqtest2` (testnet) and `zqregtest2` (local test networks).
+- Prefixes: on the mainnet `ZQ` for the public address and `ZQKEY` for the full one, so nobody
+  takes the long form for the address to share; `zqtest2` on the testnet and `zqregtest2` on
+  local test networks, for both forms. Mainnet addresses are Base58 and mix upper and lower
+  case; testnet addresses are lowercase.
 - **Several addresses per wallet.** One phrase gives up to eight addresses (accounts 0 to 7):
   payers of two of them cannot tell they paid the same wallet. A payment can spend notes of
   any of them, and its change returns to the first. Each address carries its X-Wing key, so
   whoever receives one can link to it, off chain, the payments they know about.
 
-**Integrated addresses.** An exchange gives each customer one string with its own short
-address and that customer's code:
+**Deposit addresses.** An exchange gives each customer one string with its own short address
+and that customer's code. On the mainnet it is the public address itself, with a code other
+than 0; there is no separate form. The testnet keeps the integrated form its wallets already
+show:
 
 ```
 payload    = 0x01 || short-address digest (32 bytes) || code (64-bit, big-endian)
 checksum   = first 4 bytes of BLAKE2b-256("ZokaPQIntegr2___", prefix || payload)
-integrated = prefix || Base58(payload || checksum)            zqi2, zqtesti2, zqregtesti2
+integrated = prefix || Base58(payload || checksum)            zqtesti2, zqregtesti2
 ```
 
 The payer's wallet resolves the short address as usual and writes `zoka-tag:<code>` at the
 start of the encrypted memo, so only the exchange reads the code. On the chain such a payment
-looks like any other. The exchange's wallet server (`zoka quantic-pq-wallet-rpc`, JSON-RPC 2.0)
+looks like any other. Two addresses of one wallet with different codes share their beginning
+and differ at the end, so whoever sees both can tell they belong to the same owner, as with
+Monero's integrated addresses. **Zoka ID**, the visual fingerprint the wallets show next to an
+address, is computed over the whole public address, code included, so each deposit address
+has its own. The exchange's wallet server (`zoka quantic-pq-wallet-rpc`, JSON-RPC 2.0)
 lists deposits by code and makes withdrawals idempotent by request id.
 
 **View keys.** A wallet can export a view key (node 4.0.2 and later):
@@ -409,9 +494,10 @@ the mainnet launches with the pool.
 **Checkpoints.** Chain checkpoints (section 7.4) carry, for each authority key that signed,
 an Ed25519 and an ML-DSA-65 signature over the same domain-separated message, which includes
 the chain id. A verifier requires both halves of every signature and a threshold of keys: two
-of three on testnet v3. Only the public halves of the keys are compiled into the binaries, and
-the chain id in the message keeps a signature for one chain from being valid on another. The
-mainnet will have keys of its own.
+of three on testnet v3 and at the mainnet's launch. Only the public halves of the keys are
+compiled into the binaries, and the chain id in the message keeps a signature for one chain
+from being valid on another. The mainnet has keys of its own, made in a key ceremony before
+the launch, and its message also carries the hash of block 1 (section 2.1).
 
 **Releases.** Every release publishes its list of SHA-256 checksums with a signature made with
 Zoka's release key, Ed25519 and ML-DSA-65 at once: both halves must verify, so forging one
@@ -436,7 +522,8 @@ the largest shape on a phone instead of 741 MB.
 It took effect as a **network upgrade** at block 10,000 (26 November 2026). Nodes accept
 version 4 proofs from that height on, and version 3 proofs only until 100 blocks after it, so a
 payment built just before the switch is still mined. The chain continued without a restart,
-and formats change this way from now on. Aggregating the proofs of a block would shrink blocks
+and formats change this way from now on. The mainnet uses version 4 from block 1, and
+version 3 is never valid there. Aggregating the proofs of a block would shrink blocks
 further, but recursion is not yet practical on an ordinary PC; it is planned after the
 mainnet, as another upgrade.
 
@@ -444,7 +531,7 @@ mainnet, as another upgrade.
 
 ## 5. What a Quantum Computer Could Do
 
-| An adversary with a large quantum computer, reading the archived chain, could… | Zenith | Zoka Quantic Testnet |
+| An adversary with a large quantum computer, reading the archived chain, could… | Zenith | Zoka Quantic (testnet and mainnet) |
 |---|---|---|
 | Test whether outputs belong to an address it knows | Yes | Not unless ML-KEM-768 is also broken |
 | Read the amounts and memos of outputs to an address it knows | Yes | Not unless ML-KEM-768 is also broken |
@@ -465,7 +552,11 @@ that is not true, and this table replaces it.
 
 **A transfer** publishes its statement (section 4.2), one envelope per output and the STARK
 proof. Since testnet v3 it has no expiry: it stays valid while its anchor is one of the last
-30 roots. A transaction can be at most 16 MiB. The transaction id is
+30 roots. A transaction can be at most 16 MiB. A block carries at most 16 payments besides
+the coinbase and 32 MiB of transactions: about 11,500 payments a day. Each payment has one
+recipient, so an exchange pays each withdrawal separately. The limit is raised by an upgrade,
+tried on the testnet first, once blocks carry more than eight payments on average for a week.
+The transaction id is
 the BLAKE2b digest of everything but the proof, and the same value is the statement's binding
 digest, a public input of the proof, so a proof cannot be moved to another transaction.
 
@@ -489,8 +580,8 @@ mostly the X-Wing envelope for the recipient. The amounts are public; without `r
 anyone recognize its coinbases. Coinbase notes can be spent 60 blocks later.
 
 **Fees are public and uniform.** A transfer pays exactly 100 atoms for each input of its
-shape: 0.0002, 0.0004 or 0.0008 ZKA. The fee is exact, not a minimum, because a fee of the
-payer's choosing would tell payers apart.
+shape: 0.0002, 0.0004 or 0.0008 ZOKA on the mainnet (ZKA on the testnet). The fee is exact,
+not a minimum, because a fee of the payer's choosing would tell payers apart.
 
 **The block's Merkle root** also commits to the number of transactions (since testnet v3), so
 two different bodies cannot share one header.
@@ -540,29 +631,36 @@ chain since its block 1.
 **The official pool.** Since 18 December 2026 the team runs a pool on the testnet, at
 testnet-pool.zoka.network: a node whose Stratum counts each miner's shares (PPLNS with a
 credit account). Every block it finds pays its miners in its own coinbase, up to 16 outputs,
-with a minimum payout of 1 ZKA; a smaller credit is carried over to a later block. The pool
-never holds its miners' coins, and its fee on the testnet is 0%. A miner logs in with its
-short address and names each machine with `--rig-id` or the password.
+with a minimum payout of 1 coin; a smaller credit is carried over to a later block. The pool
+never holds its miners' coins. Its fee is 0% on the testnet and 1% on the mainnet, paid in
+the same coinbase to a wallet of the pool whose view key is published. A miner logs in with
+its short address and names each machine with `--rig-id` or the password.
 
 - **Target block time:** 120 seconds.
-- **Difficulty: ASERT** (`aserti3-2d`, the algorithm Bitcoin Cash adopted in 2020), anchored
-  at block 1, with a one-hour half-life. If blocks arrive faster than the target, the
-  difficulty doubles for every hour the chain runs ahead of schedule; if nobody mines, it
-  falls on its own. Targets are 256-bit numbers stored in Bitcoin's compact format, with a
-  floor of 12 leading zero bits. The testnet starts at 14 bits. Each testnet chain mined its
-  block 1 at launch, so its schedule starts with the chain; when one ran ahead during its
-  first hours, ASERT raised the difficulty accordingly.
+- **Difficulty: ASERT** (`aserti3-2d`, the algorithm Bitcoin Cash adopted in 2020). If blocks
+  arrive faster than the target, the difficulty doubles for every half-life the chain runs
+  ahead of schedule; if nobody mines, it falls on its own. Targets are 256-bit numbers stored
+  in Bitcoin's compact format, with a floor of 12 leading zero bits. On the testnet ASERT is
+  anchored at block 1, with a one-hour half-life, and starts at 14 bits. Each testnet chain
+  mined its block 1 at launch, so its schedule starts with the chain; when one ran ahead
+  during its first hours, ASERT raised the difficulty accordingly. The mainnet's start is
+  described below.
 - **Chain selection by accumulated work.** Each block counts 2^256 / (target + 1) for the
   target it had to meet, so the selected chain is the one with the most expected
   computation.
 - **Timestamps** must be later than the median of the previous 11 blocks and no more than
-  two hours ahead of the receiving node's clock.
+  two hours ahead of the receiving node's clock on the testnet, 30 minutes on the mainnet.
 - Finality is probabilistic. There is no validator set and no stake; see section 7.4 for the
   team's checkpoints.
 
-On the mainnet, ASERT starts at block 2, and no block after the genesis may be dated before
-the opening time fixed with it. The mainnet keeps the testnet's half-life; its initial
-difficulty is set from the hashrate measured on the testnet.
+**The mainnet's start.** On the mainnet ASERT is anchored at block 2, with a half-life of 30
+minutes, and blocks 1 to 3 ask for the initial difficulty of 16 bits. No block after the
+genesis may be dated before the opening time fixed in the binary with block 1 (section 2.1),
+so the time of block 2, where the schedule starts, can never be set back to make the first
+blocks cheap. Whoever mines before the opening runs ahead of schedule, and ASERT raises the
+difficulty. If many miners arrive at the opening, the first blocks come faster for an hour
+or two, until ASERT catches up; faster blocks bring the schedule forward but add no coins,
+since the reward is per block.
 
 ### 7.2 Transport — Live
 
@@ -576,7 +674,7 @@ public IP address or Tor. A node uses the fastest relay, and each set backs up t
 - **Seeds** come from a manifest compiled into the binary, pinned by endpoint id and key
   fingerprint. Testnet v3 has three: the team's PC and two servers with fixed public
   addresses, which also run Zoka's relays; one of the servers also listens behind an onion
-  service for Tor mode.
+  service for Tor mode. The mainnet has its own seeds and manifest, pinned the same way.
 - **Peer exchange.** A node shares only peers it dialed and authenticated in the last day, up
   to 16 per answer, and dials and authenticates every peer it learns before storing it. It
   keeps up to 8 sessions with learned peers and accepts up to 64 inbound.
@@ -605,7 +703,9 @@ If Tor cannot start, the node does not start.
 samples, the latest checkpoint and the scan pages for view keys and light wallets. Besides
 reading, it takes only what any peer could send: a proven payment, relayed like one from a
 peer, and an address record with its stamp already found. It is rate-limited, and nothing in
-it mines or signs. ZokaScan and the web wallet use one at `api.zokascan.cc`.
+it mines or signs. On the testnet ZokaScan and the web wallet use one at `api.zokascan.cc`;
+the mainnet's public API is `api.zoka.network`. A node given the treasury's view keys
+(section 8) also reports the treasury and the circulating supply.
 
 ### 7.3 Trusted Setup — None
 
@@ -630,64 +730,77 @@ lost or leaked key cannot sign a checkpoint alone, and the other two still can. 
 an attacker could hold the network on a valid branch of their own until a new binary replaces
 the keys. If signing stopped, the network would continue by accumulated work.
 
-Zoka Quantic Mainnet opens with the same two of three team keys. Within six months of its
-launch, three operators outside the team add their own keys and a checkpoint then needs four
-of six. The change takes effect at an announced height, like any network upgrade, and from
-then on the team cannot sign a checkpoint alone.
+Zoka Quantic Mainnet opens with the same rule: two of three team keys of its own, made in a
+key ceremony before the launch, and every mainnet checkpoint also signs the hash of block 1
+(section 2.1). Within six months of the launch, three operators outside the team add their
+own keys and a checkpoint then needs four of six: the team's three keys are not enough, and
+neither are the three outside keys. The change takes effect at an announced height, like any
+network upgrade; the node already accepts up to eight signers and a new threshold at each
+rotation. A guide for outside operators describes what running a key takes.
+
+These checkpoints are a measure for a young chain, not a permanent part of it. As the chain
+and its hashrate grow, the team's checkpoints are retired, with a public criterion and
+through a network upgrade. Before that, exchanges get another rule for finality, since today
+a deposit counts as final when a checkpoint covers it.
 
 ---
 
-## 8. Token Economics — ZKA on Zoka Quantic
+## 8. Token Economics — ZOKA on Zoka Quantic Mainnet
 
 | Parameter                 | Value                                         |
 |---------------------------|-----------------------------------------------|
-| Symbol                    | ZKA                                           |
-| Decimals                  | 6 (1 atom = 0.000001 ZKA)                     |
-| Maximum supply            | 23,000,000 ZKA                                |
-| Premine at genesis        | 5,000,000 ZKA (21.7%), the project's treasury, spendable from the first block after genesis |
-| Mined supply              | 18,000,000 ZKA                                |
-| Initial block reward      | 12 ZKA                                        |
+| Symbol                    | ZOKA on the mainnet (ZKA on the testnet)      |
+| Decimals                  | 6 (1 atom = 0.000001 ZOKA)                    |
+| Maximum supply            | 23,000,000 ZOKA                               |
+| Premine at genesis        | 5,000,000 ZOKA (21.7%), the project's treasury, spendable from the first block after genesis |
+| Mined supply              | 18,000,000 ZOKA                               |
+| Initial block reward      | 12 ZOKA                                       |
 | Subsidy reduction         | After 1,051,200 mined blocks (about 4 years at 120 s) |
 | Coinbase maturity         | 60 blocks                                     |
 | Tail emission             | None                                          |
 
 Emission schedule:
 
-| Era | Reward  | Blocks    | Mined in era   | Total supply at end of era |
-|-----|---------|-----------|----------------|----------------------------|
-| —   | Genesis | —         | —              | 5,000,000 (premine)        |
-| 0   | 12 ZKA  | 1,051,200 | 12,614,400 ZKA | 17,614,400 ZKA             |
-| 1   | 6 ZKA   | 897,600   | 5,385,600 ZKA  | 23,000,000 ZKA             |
+| Era | Reward  | Blocks    | Mined in era    | Total supply at end of era |
+|-----|---------|-----------|-----------------|----------------------------|
+| —   | Genesis | —         | —               | 5,000,000 (premine)        |
+| 0   | 12 ZOKA | 1,051,200 | 12,614,400 ZOKA | 17,614,400 ZOKA            |
+| 1   | 6 ZOKA  | 897,600   | 5,385,600 ZOKA  | 23,000,000 ZOKA            |
 
 The genesis block pays the premine and no subsidy. The next 1,051,200 blocks pay
-12 ZKA each, the following 897,600 pay 6 ZKA, and the subsidy is zero afterward, about 7.4
+12 ZOKA each, the following 897,600 pay 6 ZOKA, and the subsidy is zero afterward, about 7.4
 years after genesis at the target block time. Mining can continue for transaction fees; new
 coin issuance ends. The node numbers the genesis as block 1, so the subsidy runs from block 2
-through block 1,948,801.
+through block 1,948,801. The testnet runs the same schedule with ZKA, test coins of no value.
 
 **On the premine.** The version 1.0 whitepaper said "no premine, no founder allocation",
-and Zenith had none. Zoka Quantic has one, and it is stated here plainly: 5,000,000 ZKA, paid
+and Zenith had none. Zoka Quantic has one, and it is stated here plainly: 5,000,000 ZOKA, paid
 in block 1. Block 1 itself is fixed in the release binaries by its hash, so a node accepts no
-other block 1: testnet v3's is
-`397714b6a79d7988944bb71e5b869bffadcc7ea4031e323ea4e547a4acace94f`. The premine is
-spendable from the next block, with no lock-up and no maturity delay.
+other block 1. Testnet v3's is
+`397714b6a79d7988944bb71e5b869bffadcc7ea4031e323ea4e547a4acace94f`; the mainnet's is
+published on launch day, with the release that fixes it. The premine is spendable from the
+next block, with no lock-up and no maturity delay.
 
 The premine is the project's treasury, kept in three wallets:
 
-| Wallet      | Amount        | Use                                                        |
-|-------------|---------------|------------------------------------------------------------|
-| Development | 2,500,000 ZKA | 500,000 at launch for the work and its costs; the other 2,000,000 released in 24 monthly steps of 83,333.33 |
-| Liquidity   | 1,500,000 ZKA | Markets on exchanges                                       |
-| Community   | 1,000,000 ZKA | Rewards for bugs found, grants and contributors            |
+| Wallet      | Amount         | Use                                                        |
+|-------------|----------------|------------------------------------------------------------|
+| Development | 2,500,000 ZOKA | 500,000 at launch for the work and its costs; the other 2,000,000 released in 24 monthly steps of 83,333.33 |
+| Liquidity   | 1,500,000 ZOKA | Markets on exchanges                                       |
+| Community   | 1,000,000 ZOKA | Rewards for bugs found, grants and contributors            |
 
 Block 1 pays the whole premine to Development, and three payments in the first blocks after
 genesis move the shares of Liquidity and Community and Development's first 500,000. The three
 wallets publish their **full view keys**: anyone can read what each one holds and every coin
-that leaves it, in the explorer's treasury page or in their own wallet. A view key cannot
-spend. Development releases at most 83,333.33 ZKA a month, counted from the first block after
-genesis, and the explorer compares its balance with that schedule. The circulating supply the
-explorer reports is what has been issued minus what the three wallets hold. Coins that leave a
-treasury wallet are spent like any other note, with the same privacy.
+that leaves it, in the explorer's Treasury page or in their own wallet. A view key cannot
+spend. Development releases at most 83,333.33 ZOKA a month, counted from the first block after
+genesis, and the explorer compares what has left it with that schedule. What Development
+releases goes to the team's operations wallet, which pays for the work and is not one of the
+three published wallets; each release shows up as a coin leaving Development. The schedule
+is a published commitment, not a consensus rule: the view keys are what let anyone hold the
+team to it. The circulating supply the explorer and the public API report is what has been
+issued minus what the three wallets hold. Coins that leave a treasury wallet are spent like
+any other note, with the same privacy.
 
 These rules apply to Zoka Quantic Mainnet. On the testnet the premine is test coins of no
 value, like all the others.
@@ -733,19 +846,25 @@ audited; the recipient is not.
   then, only the full address works. A published record shows that the address exists, not
   its balance or payments.
 - **The official pool has an operator.** The team keeps its account of shares and decides
-  each block's split, which the pool's API publishes. It never holds miners' coins: each
-  block pays them in its own coinbase. Logging in tells the pool which address mines from
+  each block's split, which the pool's API publishes, and on the mainnet takes a 1% fee. It
+  never holds miners' coins: each block pays them in its own coinbase. Logging in tells the pool which address mines from
   which IP. Decentralized mining in the style of P2Pool, with no operator, is planned after
   the mainnet.
 - **Windows binaries are not code-signed (Authenticode) yet,** so Windows may warn about
   them. Each release's checksum list carries a hybrid signature (section 4.7).
+- **Capacity is limited at launch.** Up to 16 payments per block, about 11,500 a day, each
+  with one recipient (section 6). Full blocks would grow the chain by about 9 GB a day: the
+  limit is disk, not processing, so pruning proofs below a checkpoint comes before a higher
+  cap. Both are upgrades at a height.
 - **Some things are public by design:** fees, the shape of each payment (two, four or eight
   inputs), transaction sizes and timing, and every coinbase amount.
 - **Nodes behind NAT depend on relays** (Zoka's and n0's) and on n0's address lookup, and
   relays and peers can see IP addresses, unless the node runs in the optional Tor mode.
-- **The team holds the three checkpoint keys** (section 7.4) **and administers the treasury**,
-  21.7% of the cap. The mainnet allocation is 50% Development, 30% Liquidity and 20%
-  Community, with public view keys and the Development release policy in section 6.
+- **The team holds the three checkpoint keys at launch** (section 7.4): four of six, with three
+  outside operators, within six months, and retirement as the network grows. **It also
+  administers the treasury**, 21.7% of the cap: 50% Development, 30% Liquidity and 20%
+  Community, with public view keys and the Development release schedule of section 8. The
+  schedule is a commitment the view keys make checkable, not a consensus rule.
 - **Zenith's history stays linkable.** Its transaction graph is public (section 1). Moving to
   Zoka Quantic does not change what Zenith already published.
 - **A global passive adversary** watching both ends of every link can correlate timing.
@@ -781,17 +900,23 @@ Done:
 14. Blocks that pay up to 64 addresses, from block 25,000 (node 5.3.0, December 2026).
 15. Blocks stored in a compact binary format, with the mempool on disk (node 5.4.1,
     December 2026).
+16. Zoka Quantic Mainnet's parameters frozen in the released node: `ZQ` addresses and the
+    ZOKA coin, ASERT anchored at block 2 with an opening time, and checkpoints bound to the
+    genesis (node 5.5.0, 22 December 2026).
 
 Next, in order. Each step keeps the year it was planned for, and a step finished early stays
 in its year, marked as done ahead of schedule:
 
-16. Formats frozen on the testnet, reached by upgrades, not restarts (2027).
-17. Zoka Quantic Mainnet genesis, in the first quarter of 2027.
-18. Mining pools (2027): the official pool without custody, **done ahead of schedule**,
+17. Formats frozen on the testnet, reached by upgrades, not restarts (2027).
+18. Zoka Quantic Mainnet genesis, in the first quarter of 2027.
+19. Mining pools (2027): the official pool without custody, **done ahead of schedule**,
     live on the testnet since 18 December 2026; then a pool tab in ZSilent and support for
     Monero pool software, so existing pools can add Zoka.
-19. A bug bounty: the network reviewed by its team and its users (2027).
-20. After the mainnet (2028): decentralized shared mining in the style of P2Pool, with no
+20. A bug bounty: the network reviewed by its team and its users, paid from the Community
+    wallet (2027).
+21. Four of six checkpoint keys, three of them outside the team, within six months of the
+    mainnet's launch (2027).
+22. After the mainnet (2028): decentralized shared mining in the style of P2Pool, with no
     pool operator, team checkpoints retired as the network grows, more metadata privacy,
     payment proofs and proof aggregation.
 
@@ -807,8 +932,12 @@ ZokaScan (`zokaexplorer`), the faucet (`zokafaucet`), this site (`zokaweb`) and 
 security review (`audit`). The STARK pool is `crates/zoka-pq-pool`; the node that runs it is
 `src/quantic/stark*.rs`, built with the `quantic-pq` feature, and its commands are
 `zoka quantic-pq-node`, `zoka quantic-pq-wallet` and `zoka quantic-pq-wallet-rpc`. Testnet
-v1's transaction library remains in `crates/zoka-quantic`. Releases are verified with their
-published SHA-256 checksums and the signature of that list (section 4.7).
+v1's transaction library remains in `crates/zoka-quantic`. The mainnet's parameters, each with
+its place in the code, are in `docs/MAINNET-PROTOCOLO.md` (in Spanish) and its seed manifest in
+`docs/quantic-pq-mainnet-network.v1.json`; what the chain carries is in
+`docs/MAINNET-CAPACITY.md`, and the guide for outside checkpoint operators is
+`docs/AUTHORITY-OPERATOR.md`. Releases are verified with their published SHA-256 checksums
+and the signature of that list (section 4.7).
 
 Primary references:
 
@@ -826,9 +955,10 @@ Primary references:
 
 ZOKA exists because the right to transact in private is the last frontier of individual
 freedom. Version 1.0 promised the strongest privacy that implementation knew how to ship,
-with its limits in plain text. Version 2 keeps that promise and adds what we learned since:
+with its limits in plain text. Version 2 kept that promise and added what we learned since:
 privacy has to be measured against the computers of the future, and against our own mistakes.
-Both are written down here.
+Version 3 writes down what the mainnet starts with: its parameters, its premine and the trust
+it asks of you at launch, with how that trust is reduced. All of it is written down here.
 
 Verify what is true. Reveal nothing else.
 
