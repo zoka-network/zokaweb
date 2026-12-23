@@ -24,6 +24,11 @@ export const ZKAPRIV_DOWNLOAD = `${MOBILE_REPO}/releases/download/v${ZKAPRIV_VER
 export const MINER_GUIDE = `${NETWORK_REPO}/blob/main/packaging/cli-miner/README.md`;
 export const RELEASE_VERIFICATION = `${NETWORK_REPO}/blob/main/docs/release-verification.md`;
 export const EXCHANGE_GUIDE = `${NETWORK_REPO}/blob/main/docs/EXCHANGE-INTEGRATION.md`;
+export const EXCHANGE_GUIDE_MAINNET = `${EXCHANGE_GUIDE}#9-on-the-mainnet`;
+export const MAINNET_CAPACITY = `${NETWORK_REPO}/blob/main/docs/MAINNET-CAPACITY.md`;
+export const AUTHORITY_GUIDE = `${NETWORK_REPO}/blob/main/docs/AUTHORITY-OPERATOR.md`;
+// The mainnet's public API. Not linked until it answers, at launch.
+export const MAINNET_API_HOST = "api.zoka.network";
 // SHA-256 of the hybrid (Ed25519 + ML-DSA-65) release key, in groups of eight.
 export const RELEASE_KEY_FINGERPRINT = "61c2afa5 67d79ad5 c43a89c5 82656f55 ffc888a5 4ac06ddc 8445dece 63ed5c99";
 

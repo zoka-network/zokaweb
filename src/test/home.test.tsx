@@ -8,7 +8,7 @@ vi.mock("@/components/zoka/HeroVideo", () => ({ default: () => null }));
 beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(cleanup);
 
-const sections = ["about", "tech", "download", "explorer", "docs", "github"];
+const sections = ["about", "tech", "mainnet", "download", "explorer", "docs", "github"];
 
 /** Opens Docs on one of its pages, as a link to #docs/<id> does. */
 const openDocs = (id: string) => {
@@ -191,6 +191,60 @@ describe("the home", () => {
     for (const title of ["Ecosystem", "Get started", "Learn", "Build"]) {
       expect(within(map).getByRole("heading", { name: title })).toBeInTheDocument();
     }
+  });
+
+  it("opens the mainnet window with its frozen parameters, and no mainnet download before launch", () => {
+    window.history.replaceState(null, "", "/#mainnet");
+    render(<Index />);
+    const dialog = screen.getByRole("dialog", { name: /written down before block 1/i });
+    const glance = within(within(dialog).getByRole("list", { name: "The mainnet at a glance" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(glance).toEqual(["CoinZOKA", "Supply23,000,000", "Block120 s", "AddressZQ… · 63", "Payments16 / block", "Checkpoints2 of 3 → 4 of 6"]);
+    const table = within(dialog).getByRole("table");
+    for (const value of ["zoka-quantic-mainnet", "ZQKEY…", "zqview2…", "127.0.0.1:9240", "api.zoka.network"]) {
+      expect(within(table).getAllByText(value, { exact: false }).length).toBeGreaterThan(0);
+    }
+    expect(within(table).getByRole("rowheader", { name: "Difficulty" }).closest("tr")).toHaveTextContent(/starts at 16 bits, half-life 30 minutes/);
+    // The premine and the checkpoints, said plainly.
+    const treasury = within(within(dialog).getByRole("list", { name: "The treasury" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(treasury.map((text) => text?.split(" ZOKA")[0])).toEqual(["Development2,500,000", "Liquidity1,500,000", "Community1,000,000"]);
+    expect(dialog).toHaveTextContent(/four of six/);
+    expect(dialog).toHaveTextContent(/the team's checkpoints are retired/);
+    // Six apps and services, every one "At launch", and nothing links to a mainnet download yet.
+    expect(within(dialog).getAllByText("At launch")).toHaveLength(6);
+    for (const link of within(dialog).getAllByRole("link")) {
+      const href = link.getAttribute("href")!;
+      if (href.startsWith("#")) {
+        const [section, topic] = href.slice(1).split("/");
+        expect(sections, href).toContain(section);
+        // #docs/papers scrolls Docs to the papers; every other topic is a page.
+        if (topic && topic !== "papers") expect(docsGuideIds, href).toContain(topic);
+      } else {
+        expect(href).toMatch(/^(https:\/\/github\.com\/zoka-network\/zokanetwork\/blob\/main\/docs\/|\/ZOKA_Quantic_Whitepaper\.pdf$)/);
+      }
+    }
+    // How to verify, with the release key the site already publishes.
+    expect(dialog).toHaveTextContent("zoka release verify SHA256SUMS.txt");
+    expect(dialog).toHaveTextContent("61c2afa5 67d79ad5 c43a89c5 82656f55 ffc888a5 4ac06ddc 8445dece 63ed5c99");
+    // Only the quarter, and nothing waits for an outside review.
+    const text = dialog.textContent ?? "";
+    expect(text).toMatch(/First quarter of 2027/);
+    expect(text).not.toMatch(/February|Q4 2027/);
+    expect(text).not.toMatch(/external review|audit/i);
+  });
+
+  it("links the mainnet window from the hero, Download, Tech and the site map", () => {
+    render(<Index />);
+    expect(screen.getByRole("link", { name: "Mainnet coming soon" })).toHaveAttribute("href", "#mainnet");
+    const map = screen.getByRole("navigation", { name: "Site map" });
+    expect(within(map).getByRole("link", { name: "Mainnet" })).toHaveAttribute("href", "#mainnet");
+    cleanup();
+    window.history.replaceState(null, "", "/#download");
+    render(<Index />);
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: /Mainnet coming soon/ })).toHaveAttribute("href", "#mainnet");
+    cleanup();
+    window.history.replaceState(null, "", "/#tech");
+    render(<Index />);
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: /Its parameters, frozen/ })).toHaveAttribute("href", "#mainnet");
   });
 
   it("keeps the GitHub, X and Discord icons at the bottom", () => {

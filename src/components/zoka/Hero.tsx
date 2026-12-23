@@ -20,7 +20,8 @@ const Hero = ({ active }: HeroProps) => {
         <div className="quantic-copy">
           <p className="quantic-status">
             <span aria-hidden="true" />
-            {TESTNET_LIVE ? "Quantic Testnet live" : "Quantic Testnet launching"} · Mainnet coming soon
+            {TESTNET_LIVE ? "Quantic Testnet live" : "Quantic Testnet launching"} ·{" "}
+            <a href="#mainnet" className="quantic-status-link">Mainnet coming soon</a>
             <span className="story-rule" aria-hidden="true" />
           </p>
           <h1 id="quantic-title" className="quantic-title">
