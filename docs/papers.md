@@ -1,15 +1,20 @@
 # Published paper sources
 
-Revised **22 December 2026**, version **2.10**. ZOKA QUANTIC is the blockchain:
+Revised **23 December 2026**, version **3.0**. ZOKA QUANTIC is the blockchain:
 zero-knowledge proofs and private payments by default. On Quantic Testnet v3,
 live since 11 November 2026 and upgraded without restarts (proof v4 from block
 10,000), the private pool is post-quantum by design: STARK spend proofs, X-Wing
 note encryption and ML-DSA signatures. Zenith is its retired foundation, and
 testnets v1 and v2 its retired earlier chains; Zoka Quantic Mainnet launches in
 the first quarter of 2027 with the same protocol.
-The papers describe end-to-end payment privacy, implementation boundaries and
-their limits, and the premine: the project's treasury, in three wallets with
-public view keys.
+Version 3.0 sets down the mainnet's frozen parameters (whitepaper section 2.1,
+litepaper "The mainnet at a glance"): coin ZOKA, `ZQ` addresses of 63
+characters, ASERT anchored at block 2 with an opening time, up to 16 payments
+per block, checkpoints bound to the genesis, two of three team keys at launch
+and four of six within six months. The papers also describe end-to-end payment
+privacy, implementation boundaries and their limits, and the premine: the
+project's treasury, in three wallets with public view keys. The hash of block 1
+and the opening time are published on launch day.
 
 | Source | Public artifact (stable URL) |
 | --- | --- |
@@ -38,7 +43,8 @@ Local paper links become absolute PDF links so downloaded copies work.
 
 Review rendered pages, headings, status notices and emission figures before
 publishing. The mining schedule is 12 * 1,051,200 + 6 * 897,600 = 18,000,000
-ZKA; adding the 5,000,000 premine yields the 23,000,000 cap. The premine is
+ZOKA (ZKA on the testnet); adding the 5,000,000 premine yields the 23,000,000
+cap. The premine is
 split 2,500,000 / 1,500,000 / 1,000,000 (Development, Liquidity, Community).
 
 The official mining pool, planned for 2027, has been live on the testnet since
