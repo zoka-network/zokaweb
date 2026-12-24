@@ -1,6 +1,6 @@
 import { ArrowUpRight, Clock, Globe, Monitor, ScanLine, Server, Smartphone, Terminal } from "lucide-react";
 import type { ReactNode } from "react";
-import { AUTHORITY_GUIDE, EXCHANGE_GUIDE_MAINNET, MAINNET_API_HOST, MAINNET_CAPACITY, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, papers } from "./links";
+import { AUTHORITY_GUIDE, EXCHANGE_GUIDE_MAINNET, MAINNET_API_HOST, MAINNET_CAPACITY, MAINNET_EXPLORER_HOST, MAINNET_WALLET_HOST, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, papers } from "./links";
 import { MAINNET_NAME, MAINNET_TARGET, TESTNET_NAME } from "./network";
 
 // The mainnet window (#mainnet): the parameters frozen in the released node
@@ -65,8 +65,8 @@ const apps: { Icon: typeof Monitor; label: string; name: string; text: string; d
   { Icon: Monitor, label: "Desktop wallet", name: "ZSilent", text: "The wallet with its own node and a Stratum server for XMRig.", detail: "Windows 10 / 11 · x64" },
   { Icon: Smartphone, label: "For Android", name: "ZKAPriv", text: "The phone makes the proof of every payment; several wallets with one PIN.", detail: "Android 8+ · arm64 / armv7" },
   { Icon: Terminal, label: "For the terminal", name: "CLI miner", text: "The node, a wallet and the scripts that mine with XMRig.", detail: "zoka-cli-miner-mainnet-… · Windows / Linux" },
-  { Icon: Globe, label: "In the browser", name: "Web wallet", text: "Your words, your balance and your proofs stay in the browser.", detail: "Nothing to install" },
-  { Icon: ScanLine, label: "Explorer", name: "ZokaScan", text: "Blocks, network charts and the Treasury page with the three view keys.", detail: "With the circulating supply" },
+  { Icon: Globe, label: "In the browser", name: "Web wallet", text: "Nothing to install: your words, your balance and your proofs stay in the browser.", detail: MAINNET_WALLET_HOST },
+  { Icon: ScanLine, label: "Explorer", name: "ZokaScan", text: "Blocks, network charts, the circulating supply and the Treasury page with the three view keys.", detail: MAINNET_EXPLORER_HOST },
   { Icon: Server, label: "For developers", name: "Public API", text: "Status, blocks, supply and the scan pages for light wallets.", detail: MAINNET_API_HOST },
 ];
 
