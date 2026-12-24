@@ -1,6 +1,6 @@
 import { EXCHANGE_GUIDE, GITLAB_URL, MINER_RELEASE, NETWORK_STATUS_URL, PUBLIC_API_URL, REPO_BASE, papers } from "./links";
-import { ecosystemApps } from "./ecosystem";
-import { TESTNET_LIVE } from "./network";
+import { ecosystemApps, ecosystemMainnet } from "./ecosystem";
+import { MAINNET_LIVE, TESTNET_LIVE } from "./network";
 
 // The footer's map of the site, in columns like the footers of Aleo and Aptos.
 // Hash links open the same windows as the menu (Tech, Download, Docs guides);
@@ -19,7 +19,13 @@ const siteMap: { title: string; links: MapLink[] }[] = [
   {
     title: "Ecosystem",
     links: [
-      ...ecosystemApps.map((app) => ({ label: app.name, href: app.href, external: true })),
+      // From launch day the mainnet's sites come first and the testnet's say so.
+      ...(MAINNET_LIVE ? ecosystemMainnet : []).map((app) => ({ label: app.name, href: app.href, external: true })),
+      ...ecosystemApps.map((app) => ({
+        label: MAINNET_LIVE ? `Testnet ${/[A-Z]/.test(app.name.slice(1)) ? app.name : app.name.toLowerCase()}` : app.name,
+        href: app.href,
+        external: true,
+      })),
       { label: "Network status", href: NETWORK_STATUS_URL, external: true },
     ],
   },
@@ -69,7 +75,9 @@ const SiteMap = () => (
       <p className="site-map-tag">Zero knowledge by default.</p>
       <p className="site-map-status">
         <span aria-hidden="true" />
-        {TESTNET_LIVE ? "Quantic Testnet live" : "Quantic Testnet launching"} · Mainnet coming soon
+        {MAINNET_LIVE
+          ? "Quantic Mainnet live · Quantic Testnet open"
+          : `${TESTNET_LIVE ? "Quantic Testnet live" : "Quantic Testnet launching"} · Mainnet coming soon`}
       </p>
     </div>
     <nav className="site-map-columns" aria-label="Site map">

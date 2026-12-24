@@ -1,7 +1,29 @@
-import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_URL, POOL_URL, PUBLIC_API_URL, REPO_BASE, WEB_WALLET_URL, papers } from "./links";
+import {
+  EXCHANGE_GUIDE,
+  EXCHANGE_GUIDE_MAINNET,
+  EXPLORER_URL,
+  FAUCET_URL,
+  MAINNET_API_HOST,
+  MAINNET_API_URL,
+  MAINNET_EXPLORER_HOST,
+  MAINNET_EXPLORER_URL,
+  MAINNET_POOL_HOST,
+  MAINNET_POOL_URL,
+  MAINNET_STRATUM,
+  MAINNET_WALLET_HOST,
+  MAINNET_WALLET_URL,
+  POOL_URL,
+  PUBLIC_API_URL,
+  REPO_BASE,
+  WEB_WALLET_URL,
+  papers,
+} from "./links";
+import { MAINNET_LIVE } from "./network";
 
 // Everything Zoka runs on its own addresses, in one place: the Ecosystem menu
-// and the footer read from here, so a new site is added once.
+// and the footer read from here, so a new site is added once. Until the
+// mainnet is live (MAINNET_LIVE) the menu has the testnet's apps and the
+// tools; from launch day, a Mainnet column first, the testnet next to it.
 
 export interface EcosystemLink {
   name: string;
@@ -42,17 +64,41 @@ export const ecosystemApps: EcosystemLink[] = [
   },
 ];
 
+/** The mainnet's sites, linked from launch day. */
+export const ecosystemMainnet: EcosystemLink[] = [
+  {
+    name: "Web wallet",
+    where: MAINNET_WALLET_HOST,
+    href: MAINNET_WALLET_URL,
+    description: "Your ZOKA in the browser: words, balance and proofs stay on your device.",
+  },
+  {
+    name: "ZokaScan",
+    where: MAINNET_EXPLORER_HOST,
+    href: MAINNET_EXPLORER_URL,
+    description: "Blocks, the circulating supply and the Treasury's three view keys.",
+  },
+  {
+    name: "Mining pool",
+    where: MAINNET_POOL_HOST,
+    href: MAINNET_POOL_URL,
+    description: `XMRig at ${MAINNET_STRATUM}; paid in each block's coinbase, 1% fee.`,
+  },
+];
+
 export const ecosystemBuild: EcosystemLink[] = [
   {
     name: "Public API",
-    where: "zokascan.cc/api",
-    href: PUBLIC_API_URL,
-    description: "Read-only HTTP access to blocks and network data.",
+    where: MAINNET_LIVE ? `${MAINNET_API_HOST} · zokascan.cc/api` : "zokascan.cc/api",
+    href: MAINNET_LIVE ? MAINNET_API_URL : PUBLIC_API_URL,
+    description: MAINNET_LIVE
+      ? "Read-only HTTP access to blocks and network data, on both networks."
+      : "Read-only HTTP access to blocks and network data.",
   },
   {
     name: "Integration kit",
     where: "Wallet RPC · guide",
-    href: EXCHANGE_GUIDE,
+    href: MAINNET_LIVE ? EXCHANGE_GUIDE_MAINNET : EXCHANGE_GUIDE,
     description: "Deposits and withdrawals for exchanges and services.",
   },
   {
@@ -68,3 +114,25 @@ export const ecosystemBuild: EcosystemLink[] = [
     description: "The node, the wallets and the faucet, open source.",
   },
 ];
+
+export interface EcosystemGroup {
+  title: string;
+  items: EcosystemLink[];
+}
+
+/** The menu's columns, in order. */
+export const ecosystemGroups: EcosystemGroup[] = MAINNET_LIVE
+  ? [
+      { title: "Mainnet", items: ecosystemMainnet },
+      { title: "Testnet", items: ecosystemApps.map(({ tag: _tag, ...item }) => item) },
+      { title: "Build", items: ecosystemBuild },
+    ]
+  : [
+      { title: "Apps", items: ecosystemApps },
+      { title: "Build", items: ecosystemBuild },
+    ];
+
+/** The line under the menu: which network the coins are worth something on. */
+export const ecosystemFoot = MAINNET_LIVE
+  ? "Quantic Mainnet live · testnet coins have no value"
+  : "Quantic Testnet · test coins have no value";

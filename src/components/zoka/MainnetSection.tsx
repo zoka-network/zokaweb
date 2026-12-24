@@ -1,13 +1,33 @@
 import { ArrowUpRight, Clock, Globe, Monitor, ScanLine, Server, Smartphone, Terminal } from "lucide-react";
 import type { ReactNode } from "react";
-import { AUTHORITY_GUIDE, EXCHANGE_GUIDE_MAINNET, MAINNET_API_HOST, MAINNET_CAPACITY, MAINNET_EXPLORER_HOST, MAINNET_POOL_HOST, MAINNET_STRATUM, MAINNET_WALLET_HOST, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, papers } from "./links";
-import { MAINNET_NAME, MAINNET_TARGET, TESTNET_NAME } from "./network";
+import {
+  AUTHORITY_GUIDE,
+  EXCHANGE_GUIDE_MAINNET,
+  MAINNET_API_HOST,
+  MAINNET_API_URL,
+  MAINNET_CAPACITY,
+  MAINNET_EXPLORER_HOST,
+  MAINNET_EXPLORER_URL,
+  MAINNET_MINER_RELEASE,
+  MAINNET_POOL_HOST,
+  MAINNET_POOL_URL,
+  MAINNET_STRATUM,
+  MAINNET_WALLET_HOST,
+  MAINNET_WALLET_RELEASE,
+  MAINNET_WALLET_URL,
+  MAINNET_ZKAPRIV_RELEASE,
+  RELEASE_KEY_FINGERPRINT,
+  RELEASE_VERIFICATION,
+  papers,
+} from "./links";
+import { MAINNET_LIVE, MAINNET_NAME, MAINNET_TARGET, TESTNET_NAME } from "./network";
 
 // The mainnet window (#mainnet): the parameters frozen in the released node
 // (docs/MAINNET-PROTOCOLO.md of the node repository), how it opens, the
 // premine and the checkpoints said plainly, what is published at launch and
 // how to verify it. Nothing here links to a mainnet download or service that
-// does not answer yet: those cards say "At launch".
+// does not answer yet: until MAINNET_LIVE those cards say "At launch", and
+// from launch day they open the release page or the site.
 
 const External = ({ href, children }: { href: string; children: ReactNode }) => (
   <a className="text-link" href={href} target="_blank" rel="noopener noreferrer">
@@ -61,13 +81,13 @@ const treasury = [
   { name: "Community", amount: "1,000,000", use: "Rewards for bugs found, grants and contributors." },
 ];
 
-const apps: { Icon: typeof Monitor; label: string; name: string; text: string; detail: string }[] = [
-  { Icon: Monitor, label: "Desktop wallet", name: "ZSilent", text: "The wallet with its own node and a Stratum server for XMRig.", detail: "Windows 10 / 11 · x64" },
-  { Icon: Smartphone, label: "For Android", name: "ZKAPriv", text: "The phone makes the proof of every payment; several wallets with one PIN.", detail: "Android 8+ · arm64 / armv7" },
-  { Icon: Terminal, label: "For the terminal", name: "CLI miner", text: "The node, a wallet and the scripts that mine with XMRig.", detail: "zoka-cli-miner-mainnet-… · Windows / Linux" },
-  { Icon: Globe, label: "In the browser", name: "Web wallet", text: "Nothing to install: your words, your balance and your proofs stay in the browser.", detail: MAINNET_WALLET_HOST },
-  { Icon: ScanLine, label: "Explorer", name: "ZokaScan", text: "Blocks, network charts, the circulating supply and the Treasury page with the three view keys.", detail: MAINNET_EXPLORER_HOST },
-  { Icon: Server, label: "For developers", name: "Public API", text: "Status, blocks, supply and the scan pages for light wallets.", detail: MAINNET_API_HOST },
+const apps: { Icon: typeof Monitor; label: string; name: string; text: string; detail: string; href: string; action: string }[] = [
+  { Icon: Monitor, label: "Desktop wallet", name: "ZSilent", text: "The wallet with its own node and a Stratum server for XMRig.", detail: "Windows 10 / 11 · x64", href: MAINNET_WALLET_RELEASE, action: "Download" },
+  { Icon: Smartphone, label: "For Android", name: "ZKAPriv", text: "The phone makes the proof of every payment; several wallets with one PIN.", detail: "Android 8+ · arm64 / armv7", href: MAINNET_ZKAPRIV_RELEASE, action: "Download" },
+  { Icon: Terminal, label: "For the terminal", name: "CLI miner", text: "The node, a wallet and the scripts that mine with XMRig.", detail: "zoka-cli-miner-mainnet-… · Windows / Linux", href: MAINNET_MINER_RELEASE, action: "Download" },
+  { Icon: Globe, label: "In the browser", name: "Web wallet", text: "Nothing to install: your words, your balance and your proofs stay in the browser.", detail: MAINNET_WALLET_HOST, href: MAINNET_WALLET_URL, action: "Open" },
+  { Icon: ScanLine, label: "Explorer", name: "ZokaScan", text: "Blocks, network charts, the circulating supply and the Treasury page with the three view keys.", detail: MAINNET_EXPLORER_HOST, href: MAINNET_EXPLORER_URL, action: "Open" },
+  { Icon: Server, label: "For developers", name: "Public API", text: "Status, blocks, supply and the scan pages for light wallets.", detail: MAINNET_API_HOST, href: MAINNET_API_URL, action: "Read the API" },
 ];
 
 const whitepaper = papers.find((paper) => paper.name === "Whitepaper")?.href ?? "/ZOKA_Quantic_Whitepaper.pdf";
@@ -76,7 +96,9 @@ const MainnetSection = () => (
   <div className="space-y-14">
     <p className="section-notice">
       <span className="status-dot" />
-      {MAINNET_NAME} · {MAINNET_TARGET}. The date is announced a week before.
+      {MAINNET_LIVE
+        ? `${MAINNET_NAME} · Live. Block 1 and the opening time are in the release that carries them.`
+        : `${MAINNET_NAME} · ${MAINNET_TARGET}. The date is announced a week before.`}
     </p>
 
     <div className="tech-intro">
@@ -191,15 +213,24 @@ const MainnetSection = () => (
     </section>
 
     <section aria-labelledby="mn-apps">
-      <h3 id="mn-apps" className="section-heading">Apps and services, at launch.</h3>
-      <p className="mb-8">
-        One app per network. At launch, ZSilent and ZKAPriv become the mainnet apps, and today's are renamed ZSilent
-        Testnet and ZKAPriv Testnet. The mainnet builds are published on launch day, on the same release pages as
-        today's, with their checksums signed by the same release key. Until then there is no mainnet download: a file
-        offered as one is not ours.
-      </p>
+      <h3 id="mn-apps" className="section-heading">{MAINNET_LIVE ? "Apps and services." : "Apps and services, at launch."}</h3>
+      {MAINNET_LIVE ? (
+        <p className="mb-8">
+          One app per network: ZSilent and ZKAPriv are the mainnet apps, and ZSilent Testnet and ZKAPriv Testnet keep the
+          test coins. The mainnet builds are on the same release pages as the testnet's, tagged{" "}
+          <code className="font-mono text-[0.9em]">mainnet-v…</code>, with their checksums signed by the same release
+          key. A file offered anywhere else is not ours.
+        </p>
+      ) : (
+        <p className="mb-8">
+          One app per network. At launch, ZSilent and ZKAPriv become the mainnet apps, and today's are renamed ZSilent
+          Testnet and ZKAPriv Testnet. The mainnet builds are published on launch day, on the same release pages as
+          today's, with their checksums signed by the same release key. Until then there is no mainnet download: a file
+          offered as one is not ours.
+        </p>
+      )}
       <div className="download-grid">
-        {apps.map(({ Icon, label, name, text, detail }) => (
+        {apps.map(({ Icon, label, name, text, detail, href, action }) => (
           <article key={name} className="download-card mn-app">
             <div className="card-label">
               <Icon size={20} aria-hidden="true" />
@@ -208,15 +239,30 @@ const MainnetSection = () => (
             <h3>{name}</h3>
             <p>{text}</p>
             <span className="download-version">{detail}</span>
-            <span className="mn-soon">
-              <Clock size={13} aria-hidden="true" />
-              At launch
-            </span>
+            {MAINNET_LIVE ? (
+              <a className="text-link" href={href} target="_blank" rel="noopener noreferrer">
+                {action}
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="mn-soon">
+                <Clock size={13} aria-hidden="true" />
+                At launch
+              </span>
+            )}
           </article>
         ))}
       </div>
       <p className="mt-6 text-sm">
-        Mining: XMRig through your own node, or the official pool without custody at {MAINNET_POOL_HOST}, which pays
+        Mining: XMRig through your own node, or the official pool without custody at{" "}
+        {MAINNET_LIVE ? (
+          <a className="text-link" href={MAINNET_POOL_URL} target="_blank" rel="noopener noreferrer">
+            {MAINNET_POOL_HOST}
+          </a>
+        ) : (
+          MAINNET_POOL_HOST
+        )}
+        , which pays
         its miners in each block it finds; XMRig points at{" "}
         <code className="font-mono text-[0.9em]">{MAINNET_STRATUM}</code> and the fee is 1%. Exchanges use the same kit
         as on the testnet, with{" "}

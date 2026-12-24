@@ -166,6 +166,8 @@
 .eco-panel:not([hidden]) { animation: eco-in .28s var(--transition-smooth); }
 @keyframes eco-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .eco-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 22px 18px 14px; }
+.eco-panel[data-columns="3"] { width: min(940px, calc(100vw - 48px)); }
+.eco-columns[data-columns="3"] { grid-template-columns: 1fr 1fr 1fr; }
 .eco-column ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .eco-title { margin: 0 12px 10px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: .24em; text-transform: uppercase; color: #77777e; }
 .eco-item { display: grid; gap: 3px; padding: 11px 12px; border-radius: 14px; border: 1px solid transparent; transition: background .25s, border-color .25s; }
