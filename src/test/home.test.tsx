@@ -211,6 +211,8 @@ describe("the home", () => {
     expect(dialog).toHaveTextContent(/the team's checkpoints are retired/);
     // Six apps and services, every one "At launch", and nothing links to a mainnet download yet.
     expect(within(dialog).getAllByText("At launch")).toHaveLength(6);
+    // The mainnet's own names, apart from the testnet's: named, not linked.
+    for (const host of ["app.zoka.network", "explorer.zoka.network"]) expect(within(dialog).getByText(host)).toBeInTheDocument();
     for (const link of within(dialog).getAllByRole("link")) {
       const href = link.getAttribute("href")!;
       if (href.startsWith("#")) {
