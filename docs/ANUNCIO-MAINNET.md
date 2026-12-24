@@ -15,7 +15,7 @@ Todo lo que se completa el día L está entre corchetes. Para encontrarlo, busc�
 | `[HORA DE APERTURA UTC]` | La fecha y la hora de apertura, en UTC, por ejemplo «AAAA-MM-DD HH:MM UTC» | El `--opening` de `scripts/mainnet-genesis.py` (`economics::QUANTIC_PQ_MAINNET_OPENING`) |
 | `[HASH DEL BLOQUE 1]` | Los 64 caracteres hexadecimales del bloque 1 | `economics::QUANTIC_PQ_MAINNET_GENESIS`, o `genesis-block.json` del día L |
 | `[VERSIÓN]` | Las versiones publicadas: nodo y minero CLI, ZSilent, ZKAPriv | Las releases del día L |
-| `[ENLACES: …]` | Cada enlace; después de los dos puntos dice cuál | Releases, ZokaScan de la mainnet, página Tesorería, pool, API, guías |
+| `[ENLACES: …]` | Cada enlace; después de los dos puntos dice cuál | Las releases del día L y el pool. Los fijos ya están puestos (23/12): billetera web en app.zoka.network, ZokaScan en explorer.zoka.network, la Tesorería, el API, las guías y las recompensas |
 
 Antes de enviar:
 
@@ -65,11 +65,11 @@ promise of perfect anonymity against every observer.
 | Reward | 12 ZOKA per block for 1,051,200 blocks, then 6 ZOKA for 897,600; fees only after that. Spendable after 60 blocks |
 | Payments | Up to 16 per block, about 11,500 a day · fee 0.0002, 0.0004 or 0.0008 ZOKA, the same for everyone |
 | Addresses | `ZQ…`, always 63 characters · full form `ZQKEY…` |
-| Proofs | Version 4 from block 1 |
+| Proofs | Version 5 from block 1: the testnet's version 4 with nullifiers a view key can see |
 
-The full list is in section 2.1 of the whitepaper 3.0: [ENLACES: whitepaper].
+The full list is in section 2.1 of the whitepaper 3.0: https://zoka.network/ZOKA_Quantic_Whitepaper.pdf.
 The payment limit is raised by an upgrade once blocks carry more than eight
-payments on average for a week: [ENLACES: MAINNET-CAPACITY.md].
+payments on average for a week: https://github.com/zoka-network/zokanetwork/blob/main/docs/MAINNET-CAPACITY.md.
 
 #### The opening
 
@@ -95,12 +95,13 @@ three payments move 1,500,000 to Liquidity, 1,000,000 to Community and 500,000
 to the team's operations wallet, which pays for the work and is not published.
 
 The three treasury wallets publish their full view keys on the Treasury page:
-[ENLACES: Treasury page]. There, or by pasting a key into your own wallet,
-anyone can read what each wallet holds and every coin that leaves it. A view
-key cannot spend. The Development schedule is a commitment we publish, not a
+https://explorer.zoka.network/treasury. There, or by pasting a key into your own wallet,
+anyone can read what each wallet holds and every coin that leaves it. On the
+mainnet a full view key carries the nullifier key, so it sees every spend, even
+one that left no record for it. A view key cannot spend. The Development schedule is a commitment we publish, not a
 rule the network enforces; the view keys are how you check it. The circulating
 supply leaves out what the treasury holds:
-[ENLACES: api.zoka.network/supply/circulating].
+https://api.zoka.network/supply/circulating.
 
 #### Checkpoints, plainly
 
@@ -134,8 +135,8 @@ Testnet.
   [ENLACES: ZKAPriv]
 - **CLI miner**, the node, a wallet and XMRig scripts (Windows, Linux):
   [ENLACES: CLI miner]
-- **Web wallet**, nothing to install: [ENLACES: web wallet]
-- **ZokaScan**, the explorer and the Treasury page: [ENLACES: ZokaScan]
+- **Web wallet**, nothing to install: https://app.zoka.network
+- **ZokaScan**, the explorer and the Treasury page: https://explorer.zoka.network
 - **Public API:** https://api.zoka.network
 
 #### Mine
@@ -154,20 +155,20 @@ made with Zoka's release key, Ed25519 and ML-DSA-65 at once. Its fingerprint:
 ```
 
 Check it with `zoka release verify SHA256SUMS.txt`, or with OpenSSL 3.5 and no
-Zoka software: [ENLACES: release verification guide].
+Zoka software: https://github.com/zoka-network/zokanetwork/blob/main/docs/release-verification.md.
 
 #### Exchanges
 
 The exchange kit is the one tested on the testnet, with `--network mainnet`.
 Deposit addresses are ordinary `ZQ…` addresses with the customer's code inside,
 and the wallet server never pays a withdrawal twice:
-[ENLACES: integration guide].
+https://github.com/zoka-network/zokanetwork/blob/main/docs/EXCHANGE-INTEGRATION.md#9-on-the-mainnet.
 
 #### Bugs
 
 Found a vulnerability? Write to zokanetwork@proton.me instead of opening a
-public issue. Rewards are paid from the Community wallet, so anyone can see
-what was paid. Rules and amounts: [ENLACES: SECURITY.md].
+public issue. Rewards go up to 50,000 ZOKA for a critical bug and are paid
+from the Community wallet, so anyone can see what was paid. Rules and amounts: https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md#rewards.
 
 Verify what is true. Reveal nothing else.
 
@@ -184,10 +185,10 @@ Block 1: `[HASH DEL BLOQUE 1]`
 • 23M ZOKA at most · 2-minute blocks · XMRig (rx/0) · difficulty from 16 bits, ASERT
 • Addresses `ZQ…`, 63 characters · up to 16 payments per block
 
-**The premine, plainly:** 5M ZOKA in block 1 (21.7%), the project's treasury: Development 2.5M (500k at launch, then 83,333.33 a month for 24 months), Liquidity 1.5M, Community 1M. Their view keys are public on the Treasury page: [ENLACES: Treasury page]
+**The premine, plainly:** 5M ZOKA in block 1 (21.7%), the project's treasury: Development 2.5M (500k at launch, then 83,333.33 a month for 24 months), Liquidity 1.5M, Community 1M. Their view keys are public on the Treasury page: https://explorer.zoka.network/treasury
 **Checkpoints are the team's:** 2 of 3 team keys at launch, 4 of 6 with three outside operators within 6 months, retired as the chain grows.
 
-Downloads [VERSIÓN] (ZSilent, ZKAPriv, CLI miner, web wallet): [ENLACES: zoka.network]
+Downloads [VERSIÓN] (ZSilent, ZKAPriv, CLI miner, web wallet): https://zoka.network
 Verify: `zoka release verify SHA256SUMS.txt` · key 61c2afa5…63ed5c99
 Pool without custody, 1% fee: [ENLACES: pool]
 Testnet coins never become mainnet coins.
@@ -231,12 +232,12 @@ no una promesa de anonimato perfecto frente a cualquier observador.
 | Recompensa | 12 ZOKA por bloque durante 1.051.200 bloques, después 6 ZOKA durante 897.600; después, solo comisiones. Se puede gastar a los 60 bloques |
 | Pagos | Hasta 16 por bloque, unos 11.500 por día · comisión de 0,0002, 0,0004 u 0,0008 ZOKA, igual para todos |
 | Direcciones | `ZQ…`, siempre de 63 caracteres · forma completa `ZQKEY…` |
-| Pruebas | Versión 4 desde el bloque 1 |
+| Pruebas | Versión 5 desde el bloque 1: la versión 4 de la testnet con nullifiers que una clave de vista puede ver |
 
 La lista completa está en la sección 2.1 del whitepaper 3.0:
-[ENLACES: whitepaper]. El tope de pagos se sube con una actualización cuando
+https://zoka.network/ZOKA_Quantic_Whitepaper.pdf. El tope de pagos se sube con una actualización cuando
 los bloques llevan más de ocho pagos en promedio durante una semana:
-[ENLACES: MAINNET-CAPACITY.md].
+https://github.com/zoka-network/zokanetwork/blob/main/docs/MAINNET-CAPACITY.md.
 
 #### La apertura
 
@@ -264,12 +265,14 @@ apertura, tres pagos mueven 1.500.000 a Liquidez, 1.000.000 a Comunidad y
 publica.
 
 Las tres billeteras de la tesorería publican su clave de vista completa en la
-página Tesorería: [ENLACES: página Tesorería]. Ahí, o pegando una clave en tu
+página Tesorería: https://explorer.zoka.network/treasury. Ahí, o pegando una clave en tu
 propia billetera, cualquiera ve cuánto tiene cada una y cada moneda que sale.
-Una clave de vista no deja gastar. El calendario de Desarrollo es un
+En la mainnet la clave de vista completa lleva la clave de nullifiers, así que
+ve cada gasto, aunque el pago no haya dejado nada para ella. Una clave de vista
+no deja gastar. El calendario de Desarrollo es un
 compromiso que publicamos, no una regla que imponga la red: las claves de
 vista son la forma de controlarlo. El circulante deja afuera lo que tiene la
-tesorería: [ENLACES: api.zoka.network/supply/circulating].
+tesorería: https://api.zoka.network/supply/circulating.
 
 #### Los checkpoints, de frente
 
@@ -303,8 +306,8 @@ mainnet, y las de la testnet se llaman ZSilent Testnet y ZKAPriv Testnet.
   [ENLACES: ZKAPriv]
 - **Minero CLI**, el nodo, una billetera y los scripts de XMRig (Windows,
   Linux): [ENLACES: minero CLI]
-- **Billetera web**, sin instalar nada: [ENLACES: billetera web]
-- **ZokaScan**, el explorador y la página Tesorería: [ENLACES: ZokaScan]
+- **Billetera web**, sin instalar nada: https://app.zoka.network
+- **ZokaScan**, el explorador y la página Tesorería: https://explorer.zoka.network
 - **API pública:** https://api.zoka.network
 
 #### Minar
@@ -324,20 +327,21 @@ con la clave de releases de Zoka, Ed25519 y ML-DSA-65 a la vez. Su huella:
 ```
 
 Comprobala con `zoka release verify SHA256SUMS.txt`, o con OpenSSL 3.5 sin
-ningún programa de Zoka: [ENLACES: guía de verificación].
+ningún programa de Zoka: https://github.com/zoka-network/zokanetwork/blob/main/docs/release-verification.md.
 
 #### Exchanges
 
 El kit para exchanges es el probado en la testnet, con `--network mainnet`. Las
 direcciones de depósito son direcciones `ZQ…` comunes con el código del cliente
 adentro, y el servidor de billetera nunca paga dos veces un retiro:
-[ENLACES: guía de integración].
+https://github.com/zoka-network/zokanetwork/blob/main/docs/EXCHANGE-INTEGRATION.md#9-on-the-mainnet.
 
 #### Fallas
 
 ¿Encontraste una vulnerabilidad? Escribí a zokanetwork@proton.me en vez de
-abrir un issue público. Las recompensas se pagan desde la billetera Comunidad,
-así que cualquiera ve lo que se pagó. Reglas y montos: [ENLACES: SECURITY.md].
+abrir un issue público. Las recompensas llegan a 50.000 ZOKA por una falla
+crítica y se pagan desde la billetera Comunidad, así que cualquiera ve lo que
+se pagó. Reglas y montos: https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md#rewards.
 
 Verify what is true. Reveal nothing else.
 
@@ -354,10 +358,10 @@ Bloque 1: `[HASH DEL BLOQUE 1]`
 • 23M ZOKA como máximo · bloques de 2 minutos · XMRig (rx/0) · dificultad desde 16 bits, ASERT
 • Direcciones `ZQ…`, de 63 caracteres · hasta 16 pagos por bloque
 
-**El premine, de frente:** 5M ZOKA en el bloque 1 (21,7 %), la tesorería del proyecto: Desarrollo 2,5M (500.000 al lanzar y después 83.333,33 por mes durante 24 meses), Liquidez 1,5M, Comunidad 1M. Sus claves de vista son públicas en la página Tesorería: [ENLACES: página Tesorería]
+**El premine, de frente:** 5M ZOKA en el bloque 1 (21,7 %), la tesorería del proyecto: Desarrollo 2,5M (500.000 al lanzar y después 83.333,33 por mes durante 24 meses), Liquidez 1,5M, Comunidad 1M. Sus claves de vista son públicas en la página Tesorería: https://explorer.zoka.network/treasury
 **Los checkpoints son del equipo:** 2 de 3 claves del equipo al lanzar, 4 de 6 con tres operadores de afuera dentro de los 6 meses, y se retiran a medida que crece la cadena.
 
-Descargas [VERSIÓN] (ZSilent, ZKAPriv, minero CLI, billetera web): [ENLACES: zoka.network]
+Descargas [VERSIÓN] (ZSilent, ZKAPriv, minero CLI, billetera web): https://zoka.network
 Verificá: `zoka release verify SHA256SUMS.txt` · clave 61c2afa5…63ed5c99
 Pool sin custodia, comisión del 1 %: [ENLACES: pool]
 Las monedas de la testnet nunca pasan a la mainnet.

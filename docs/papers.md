@@ -11,7 +11,8 @@ Version 3.0 sets down the mainnet's frozen parameters (whitepaper section 2.1,
 litepaper "The mainnet at a glance"): coin ZOKA, `ZQ` addresses of 63
 characters, ASERT anchored at block 2 with an opening time, up to 16 payments
 per block, checkpoints bound to the genesis, two of three team keys at launch
-and four of six within six months. The papers also describe end-to-end payment
+and four of six within six months, and proof v5, whose nullifiers come from a
+key the full view key carries, so the treasury's view keys see every spend. The papers also describe end-to-end payment
 privacy, implementation boundaries and their limits, and the premine: the
 project's treasury, in three wallets with public view keys. The hash of block 1
 and the opening time are published on launch day.
