@@ -65,7 +65,7 @@ promise of perfect anonymity against every observer.
 | Reward | 12 ZOKA per block for 1,051,200 blocks, then 6 ZOKA for 897,600; fees only after that. Spendable after 60 blocks |
 | Payments | Up to 16 per block, about 11,500 a day · fee 0.0002, 0.0004 or 0.0008 ZOKA, the same for everyone |
 | Addresses | `ZQ…`, always 63 characters · full form `ZQKEY…` |
-| Proofs | Version 4 from block 1 |
+| Proofs | Version 5 from block 1: the testnet's version 4 with nullifiers a view key can see |
 
 The full list is in section 2.1 of the whitepaper 3.0: https://zoka.network/ZOKA_Quantic_Whitepaper.pdf.
 The payment limit is raised by an upgrade once blocks carry more than eight
@@ -96,8 +96,9 @@ to the team's operations wallet, which pays for the work and is not published.
 
 The three treasury wallets publish their full view keys on the Treasury page:
 https://explorer.zoka.network/treasury. There, or by pasting a key into your own wallet,
-anyone can read what each wallet holds and every coin that leaves it. A view
-key cannot spend. The Development schedule is a commitment we publish, not a
+anyone can read what each wallet holds and every coin that leaves it. On the
+mainnet a full view key carries the nullifier key, so it sees every spend, even
+one that left no record for it. A view key cannot spend. The Development schedule is a commitment we publish, not a
 rule the network enforces; the view keys are how you check it. The circulating
 supply leaves out what the treasury holds:
 https://api.zoka.network/supply/circulating.
@@ -231,7 +232,7 @@ no una promesa de anonimato perfecto frente a cualquier observador.
 | Recompensa | 12 ZOKA por bloque durante 1.051.200 bloques, después 6 ZOKA durante 897.600; después, solo comisiones. Se puede gastar a los 60 bloques |
 | Pagos | Hasta 16 por bloque, unos 11.500 por día · comisión de 0,0002, 0,0004 u 0,0008 ZOKA, igual para todos |
 | Direcciones | `ZQ…`, siempre de 63 caracteres · forma completa `ZQKEY…` |
-| Pruebas | Versión 4 desde el bloque 1 |
+| Pruebas | Versión 5 desde el bloque 1: la versión 4 de la testnet con nullifiers que una clave de vista puede ver |
 
 La lista completa está en la sección 2.1 del whitepaper 3.0:
 https://zoka.network/ZOKA_Quantic_Whitepaper.pdf. El tope de pagos se sube con una actualización cuando
@@ -266,7 +267,9 @@ publica.
 Las tres billeteras de la tesorería publican su clave de vista completa en la
 página Tesorería: https://explorer.zoka.network/treasury. Ahí, o pegando una clave en tu
 propia billetera, cualquiera ve cuánto tiene cada una y cada moneda que sale.
-Una clave de vista no deja gastar. El calendario de Desarrollo es un
+En la mainnet la clave de vista completa lleva la clave de nullifiers, así que
+ve cada gasto, aunque el pago no haya dejado nada para ella. Una clave de vista
+no deja gastar. El calendario de Desarrollo es un
 compromiso que publicamos, no una regla que imponga la red: las claves de
 vista son la forma de controlarlo. El circulante deja afuera lo que tiene la
 tesorería: https://api.zoka.network/supply/circulating.

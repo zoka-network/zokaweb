@@ -210,9 +210,9 @@ announced height, tried on the testnet first (section 4.8).
 | Memo | 512 bytes, encrypted with the note | The same |
 | Anchor window | 30 blocks | The same |
 | Coinbase | Up to 64 outputs from block 2; spendable 60 blocks later | Up to 64 from block 25,000 |
-| Proof | Version 4 from block 1; version 3 is never valid | Version 4 from block 10,000 |
+| Proof | Version 5 from block 1: version 4's circuit with nullifiers from a nullifier key (section 4.2); versions 3 and 4 are never valid | Version 4 from block 10,000 |
 | Addresses | Public `ZQ…`, always 63 characters, with the customer code inside; full `ZQKEY…`, about 1,760 characters | `zqtest2…` (57), deposit addresses `zqtesti2…` |
-| View keys | `zqview2…`; incoming only, `zqviewin2…` | `zqtestview2…`, `zqtestviewin2…` |
+| View keys | `zqview2…`, carrying the nullifier key, so it sees every spend of its wallet; incoming only, `zqviewin2…` | `zqtestview2…`, `zqtestviewin2…`, with no nullifier key |
 | Note encryption | X-Wing (ML-KEM-768 + X25519) | The same |
 | Checkpoints | Hybrid Ed25519 + ML-DSA-65; two of three team keys at launch, four of six within six months; every signature binds the hash of block 1 | Two of three team keys |
 | Network | P2P protocol `/zoka/quantic-stark/3`, whose handshake refuses another chain; local API on port 9240 | Local API on port 9140 |
@@ -304,12 +304,26 @@ A note and the values derived from it:
 note   = { owner, rho, rcm, value }          owner = H(OWNER, spending key)
 hide   = H(HIDE, owner || rcm)
 cm     = H(NOTE, rho || value || hide)
-nf     = H(NULLIFIER, spending key || rho)
+nf     = H(NULLIFIER, spending key || rho)                        testnet
+
+nk     = H(NULLIFIER_KEY, spending key)                           mainnet
+nf     = H(KEYED_NULLIFIER, nk || rho)
 ```
 
 `H` is Poseidon2 over KoalaBear, with the domain and the network in every message. The
 commitment `cm` enters the note-commitment tree; the nullifier `nf` is published when the
-note is spent. Without the spending key, a nullifier cannot be linked to its note.
+note is spent. Without the spending key, or on the mainnet the nullifier key `nk`, a
+nullifier cannot be linked to its note.
+
+**The nullifier key, on the mainnet.** The mainnet takes the nullifier from `nk`, a key
+derived from the spending key with its own domain, and its full view key carries `nk`
+(section 4.4). Whoever holds that view key recomputes the nullifier of every note it opened,
+so it sees each spend on the chain, including a payment that left no record for the wallet's
+outgoing key, as modified software could build. `nk` cannot spend: spending still needs the
+spending key behind the owner, which the proof checks. This is what lets the treasury's
+published view keys show every coin that leaves the treasury (section 8). The testnet keeps
+its formula: a chain whose notes are already spent cannot change how nullifiers are derived
+without opening the door to double spends.
 
 **`rho` is never chosen.** Output `i` of a transfer takes `rho = H(RHO, first nullifier || i)`,
 and the circuit enforces it; output `i` of the coinbase at height `h` takes
@@ -329,7 +343,8 @@ transaction, that:
 
 1. the spender knows the spending key behind the owner of every spent note;
 2. every spent note is a leaf of the tree under the anchor;
-3. every nullifier is correctly derived from its note and that key;
+3. every nullifier is correctly derived from its note and that key (on the mainnet, through
+   the nullifier key derived from it);
 4. every new commitment is well formed, with its `rho` derived from the first nullifier;
 5. every value fits in 64 bits, and the spent value equals the created value plus the fee.
 
@@ -338,7 +353,7 @@ on an elliptic curve. The proof hides its witness with FRI's zero-knowledge mode
 
 **Measured on a PC, with proof v4:** a payment with two inputs is about 0.74 MB and takes
 about 1 s to prove; the largest shape, eight inputs, is about 0.79 MB and takes about 5 s.
-Verifying takes 0.1 to 0.2 s. A 32-bit phone proves the two-input shape in about 6 s. Proofs
+Verifying takes 0.1 to 0.2 s. The mainnet's version 5 measures the same. A 32-bit phone proves the two-input shape in about 6 s. Proofs
 still dominate the size of every transaction; section 4.8 covers how they shrank.
 
 **No trusted setup.** A STARK needs no secret parameters. There is nothing to generate in a
@@ -442,7 +457,11 @@ lists deposits by code and makes withdrawals idempotent by request id.
 **View keys.** A wallet can export a view key (node 4.0.2 and later):
 
 ```
+testnet:
 payload  = 0x01 || network || owner (64 bytes) || view seed (32) || outgoing key (32)
+mainnet:
+payload  = 0x02 || network || owner || view seed || outgoing key || nullifier key (64)
+
 checksum = first 4 bytes of BLAKE2b-256("ZokaPQViewKeyC2_", prefix || payload)
 view key = prefix || Base58(payload || checksum)          zqview2, zqtestview2, zqregtestview2
 ```
@@ -450,9 +469,12 @@ view key = prefix || Base58(payload || checksum)          zqview2, zqtestview2, 
 - It opens every note sent to the wallet (the X-Wing key and the owner) and every output of
   the wallet's own transfers (the outgoing key, which seals all of them). A wallet's balance is
   therefore exact: what it received, minus the outputs and fee of each transfer it made.
-- It **cannot spend**: a nullifier needs the spending key, which the view key does not carry.
-  For the same reason it cannot tell on its own which notes are spent; it infers it from the
-  wallet's transfers.
+- It **cannot spend**: spending needs the spending key behind the owner, which the view key
+  does not carry.
+- On the testnet it cannot tell on its own which notes are spent: a nullifier needs the
+  spending key, so it infers the spends from the wallet's transfers. On the mainnet it carries
+  the nullifier key (section 4.2): it reads the scan pages with nullifiers (`/scan2`) and sees
+  every spend of the wallet, whether or not the payment declared it.
 - Whoever holds it sees every payment of the wallet, past and future. It cannot be revoked;
   the only remedy is to move the coins to a new wallet.
 - **Incoming view keys** (`zqviewin2`, `zqtestviewin2`, `zqregtestviewin2`; payload
@@ -522,8 +544,14 @@ the largest shape on a phone instead of 741 MB.
 It took effect as a **network upgrade** at block 10,000 (26 November 2026). Nodes accept
 version 4 proofs from that height on, and version 3 proofs only until 100 blocks after it, so a
 payment built just before the switch is still mined. The chain continued without a restart,
-and formats change this way from now on. The mainnet uses version 4 from block 1, and
-version 3 is never valid there. Aggregating the proofs of a block would shrink blocks
+and formats change this way from now on.
+
+**Proof v5, the mainnet's.** Version 5 is version 4's circuit with one more step for each
+input: it derives the nullifier key from the spending key and the nullifier from that key
+(section 4.2). Its size and proving time are those of version 4: 736,631 bytes and 0.96 s for
+two inputs, 795,793 bytes and 5.2 s for eight, on the same PC. The mainnet accepts only
+version 5, from block 1; versions 3 and 4 are never valid there, and the testnet keeps
+version 4. Aggregating the proofs of a block would shrink blocks
 further, but recursion is not yet practical on an ordinary PC; it is planned after the
 mainnet, as another upgrade.
 
