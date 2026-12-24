@@ -36,6 +36,20 @@ export const MAINNET_EXPLORER_HOST = "explorer.zoka.network";
 // testnet pool keeps 3333 on the same server).
 export const MAINNET_POOL_HOST = "pool.zoka.network";
 export const MAINNET_STRATUM = "stratum.pool.zoka.network:4444";
+export const MAINNET_WALLET_URL = `https://${MAINNET_WALLET_HOST}`;
+export const MAINNET_EXPLORER_URL = `https://${MAINNET_EXPLORER_HOST}`;
+export const MAINNET_API_URL = `${MAINNET_EXPLORER_URL}/api`;
+export const MAINNET_POOL_URL = `https://${MAINNET_POOL_HOST}`;
+// The mainnet releases: tags mainnet-v<version> on the same repositories as
+// the testnet's, filled in on launch day with the versions that carry the
+// genesis. Empty until then: MAINNET_LIVE (network.ts) needs all three, and the
+// site links each release page, never a file name guessed ahead.
+export const MAINNET_NODE_VERSION = "";
+export const MAINNET_ZSILENT_VERSION = "";
+export const MAINNET_ZKAPRIV_VERSION = "";
+export const MAINNET_MINER_RELEASE = `${NETWORK_REPO}/releases/tag/mainnet-v${MAINNET_NODE_VERSION}`;
+export const MAINNET_WALLET_RELEASE = `${WALLET_REPO}/releases/tag/mainnet-v${MAINNET_ZSILENT_VERSION}`;
+export const MAINNET_ZKAPRIV_RELEASE = `${MOBILE_REPO}/releases/tag/mainnet-v${MAINNET_ZKAPRIV_VERSION}`;
 // SHA-256 of the hybrid (Ed25519 + ML-DSA-65) release key, in groups of eight.
 export const RELEASE_KEY_FINGERPRINT = "61c2afa5 67d79ad5 c43a89c5 82656f55 ffc888a5 4ac06ddc 8445dece 63ed5c99";
 

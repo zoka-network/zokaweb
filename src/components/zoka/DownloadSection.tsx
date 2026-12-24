@@ -1,10 +1,14 @@
 import { ArrowDownToLine, ArrowUpRight, Globe, Monitor, Smartphone, Terminal } from "lucide-react";
 import { FAUCET_URL, MINER_LINUX, MINER_RELEASE, MINER_WINDOWS, NODE_VERSION, WALLET_DOWNLOAD, WALLET_RELEASE, WEB_WALLET_REPO, WEB_WALLET_URL, ZKAPRIV_DOWNLOAD, ZKAPRIV_RELEASE, ZKAPRIV_VERSION, ZSILENT_VERSION } from "./links";
-import { TESTNET_NAME, TESTNET_STATUS } from "./network";
+import { MAINNET_LIVE, MAINNET_NAME, TESTNET_NAME, TESTNET_STATUS } from "./network";
 
 const DownloadSection = () => (
   <div className="space-y-9">
-    <p className="section-notice"><span className="status-dot" />{TESTNET_NAME} · {TESTNET_STATUS}. Test coins only. <a href="#mainnet" className="text-link">Mainnet coming soon →</a></p>
+    {MAINNET_LIVE ? (
+      <p className="section-notice"><span className="status-dot" />{MAINNET_NAME} · Live. <a href="#mainnet" className="text-link">The mainnet apps →</a> Below, the testnet's, for test coins only.</p>
+    ) : (
+      <p className="section-notice"><span className="status-dot" />{TESTNET_NAME} · {TESTNET_STATUS}. Test coins only. <a href="#mainnet" className="text-link">Mainnet coming soon →</a></p>
+    )}
     <p>Choose how you join the network. ZSilent is the official desktop wallet. The CLI miner runs the same node from a terminal. The web wallet opens in your browser. Your keys stay with you.</p>
     <div className="download-grid">
       <article className="download-card download-card-featured">

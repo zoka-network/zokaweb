@@ -9,3 +9,10 @@ export const MAINNET_TARGET_SHORT = "Q1 2027";
 // "launching" / "live" text on the site follows this one value.
 export const TESTNET_LIVE = true;
 export const TESTNET_STATUS = TESTNET_LIVE ? "Live" : "Launching";
+
+// Flip to true on launch day, once the release with the genesis is published
+// and api.zoka.network, app.zoka.network and explorer.zoka.network serve it:
+// the hero, the Ecosystem menu, the downloads and the mainnet window follow
+// this one value. The test suite refuses it while a mainnet release version
+// in links.ts is still empty.
+export const MAINNET_LIVE = false;

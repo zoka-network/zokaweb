@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ecosystemApps, ecosystemBuild, type EcosystemLink } from "./ecosystem";
+import { ecosystemFoot, ecosystemGroups, type EcosystemLink } from "./ecosystem";
 
 const external = (href: string) => /^https?:\/\//.test(href) || href.endsWith(".pdf");
 
@@ -79,15 +79,16 @@ const EcosystemMenu = () => {
         Ecosystem
         <ChevronDown className="eco-chevron" size={14} strokeWidth={1.5} aria-hidden="true" />
       </button>
-      <div id="ecosystem-menu" className="eco-panel" hidden={!open}>
-        <nav className="eco-columns" aria-label="Ecosystem">
-          <EcosystemColumn title="Apps" items={ecosystemApps} onPick={close} />
-          <EcosystemColumn title="Build" items={ecosystemBuild} onPick={close} />
+      <div id="ecosystem-menu" className="eco-panel" data-columns={ecosystemGroups.length} hidden={!open}>
+        <nav className="eco-columns" data-columns={ecosystemGroups.length} aria-label="Ecosystem">
+          {ecosystemGroups.map((group) => (
+            <EcosystemColumn key={group.title} title={group.title} items={group.items} onPick={close} />
+          ))}
         </nav>
         <div className="eco-foot">
           <span>
             <span className="eco-dot" aria-hidden="true" />
-            Quantic Testnet · test coins have no value
+            {ecosystemFoot}
           </span>
           <a href="#docs/developers" onClick={close} className="eco-foot-link">
             Build &amp; develop <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
@@ -101,10 +102,7 @@ const EcosystemMenu = () => {
 /** The same sites in the phone menu: a short list under the sections. */
 export const EcosystemMobile = ({ onPick }: { onPick: () => void }) => (
   <nav className="eco-mobile" aria-label="Ecosystem">
-    {[
-      { title: "Apps", items: ecosystemApps },
-      { title: "Build", items: ecosystemBuild },
-    ].map((group) => (
+    {ecosystemGroups.map((group) => (
       <div key={group.title} className="eco-mobile-group">
         <h2 className="eco-title">{group.title}</h2>
         <ul>
