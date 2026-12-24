@@ -61,12 +61,14 @@ describe("the home", () => {
     expect(within(roadmap).getByText("Team checkpoints retired as the network grows")).toBeInTheDocument();
     expect(within(roadmap).getByText(/An iOS wallet as adoption grows/)).toBeInTheDocument();
     const stage = (year: string) => within(roadmap).getByRole("heading", { level: 4, name: year }).closest("li")!;
-    // The official pool stays in 2027, where mining pools were planned, marked done early.
+    // The official pool and the bug bounty stay in 2027, where they were planned, marked done early.
     const early = within(roadmap).getAllByText("Done, ahead of schedule");
-    expect(early).toHaveLength(1);
-    expect(stage("2027")).toContainElement(early[0]);
+    expect(early).toHaveLength(2);
+    for (const mark of early) expect(stage("2027")).toContainElement(mark);
     expect(early[0].closest("li")).toHaveTextContent(/^Mining pools: the official pool, without custody/);
     expect(early[0].closest("li")).toHaveTextContent(/since 18 December 2026, at testnet-pool\.zoka\.network/);
+    expect(early[1].closest("li")).toHaveTextContent(/^A bug bounty: the network reviewed by its team and its users/);
+    expect(early[1].closest("li")).toHaveTextContent(/Open since 23 December 2026: up to 50,000 ZOKA/);
     // What the pool does not do yet stays pending, in its year.
     expect(within(stage("2027")).getByText("A pool tab in ZSilent, and support for Monero pool software").closest("li")).not.toHaveTextContent("ahead of schedule");
     expect(within(stage("2028")).getByText(/Decentralized shared mining in the style of P2Pool/).closest("li")).not.toHaveTextContent("ahead of schedule");
