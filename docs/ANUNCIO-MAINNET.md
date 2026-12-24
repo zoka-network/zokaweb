@@ -15,7 +15,7 @@ Todo lo que se completa el día L está entre corchetes. Para encontrarlo, busc�
 | `[HORA DE APERTURA UTC]` | La fecha y la hora de apertura, en UTC, por ejemplo «AAAA-MM-DD HH:MM UTC» | El `--opening` de `scripts/mainnet-genesis.py` (`economics::QUANTIC_PQ_MAINNET_OPENING`) |
 | `[HASH DEL BLOQUE 1]` | Los 64 caracteres hexadecimales del bloque 1 | `economics::QUANTIC_PQ_MAINNET_GENESIS`, o `genesis-block.json` del día L |
 | `[VERSIÓN]` | Las versiones publicadas: nodo y minero CLI, ZSilent, ZKAPriv | Las releases del día L |
-| `[ENLACES: …]` | Cada enlace; después de los dos puntos dice cuál | Las releases del día L y el pool. Los fijos ya están puestos (23/12): billetera web en app.zoka.network, ZokaScan en explorer.zoka.network, la Tesorería, el API, las guías y las recompensas |
+| `[ENLACES: …]` | Cada enlace; después de los dos puntos dice cuál | Las releases del día L. Los fijos ya están puestos (23/12): billetera web en app.zoka.network, ZokaScan en explorer.zoka.network, la Tesorería, el API, las guías, las recompensas y el pool (pool.zoka.network, Stratum en el 4444) |
 
 Antes de enviar:
 
@@ -143,7 +143,8 @@ Testnet.
 
 Mine through your own node with XMRig, or through the official pool without
 custody: each block it finds pays its miners in its own coinbase, and its fee
-is 1%, paid to a pool wallet whose view key is published. [ENLACES: pool]
+is 1%, paid to a pool wallet whose view key is published. Its page is
+https://pool.zoka.network, and XMRig points at `stratum.pool.zoka.network:4444`.
 
 #### Verify before you run
 
@@ -190,7 +191,7 @@ Block 1: `[HASH DEL BLOQUE 1]`
 
 Downloads [VERSIÓN] (ZSilent, ZKAPriv, CLI miner, web wallet): https://zoka.network
 Verify: `zoka release verify SHA256SUMS.txt` · key 61c2afa5…63ed5c99
-Pool without custody, 1% fee: [ENLACES: pool]
+Pool without custody, 1% fee: https://pool.zoka.network · `stratum.pool.zoka.network:4444`
 Testnet coins never become mainnet coins.
 
 ---
@@ -315,7 +316,8 @@ mainnet, y las de la testnet se llaman ZSilent Testnet y ZKAPriv Testnet.
 Miná con XMRig a través de tu propio nodo, o en el pool oficial sin custodia:
 cada bloque que encuentra les paga a sus mineros en su propia coinbase, y su
 comisión es del 1 %, que va a una billetera del pool con la clave de vista
-publicada. [ENLACES: pool]
+publicada. Su página es https://pool.zoka.network, y XMRig apunta a
+`stratum.pool.zoka.network:4444`.
 
 #### Verificá antes de abrir
 
@@ -363,5 +365,5 @@ Bloque 1: `[HASH DEL BLOQUE 1]`
 
 Descargas [VERSIÓN] (ZSilent, ZKAPriv, minero CLI, billetera web): https://zoka.network
 Verificá: `zoka release verify SHA256SUMS.txt` · clave 61c2afa5…63ed5c99
-Pool sin custodia, comisión del 1 %: [ENLACES: pool]
+Pool sin custodia, comisión del 1 %: https://pool.zoka.network · `stratum.pool.zoka.network:4444`
 Las monedas de la testnet nunca pasan a la mainnet.
