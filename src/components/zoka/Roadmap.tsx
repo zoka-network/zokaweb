@@ -46,7 +46,10 @@ const stages: Stage[] = [
         early: "Live on the testnet since 18 December 2026, at testnet-pool.zoka.network: XMRig mines through it, each block pays its miners in its own coinbase, and the fee on the testnet is 0%.",
       },
       { text: "A pool tab in ZSilent, and support for Monero pool software" },
-      { text: "A bug bounty: the network reviewed by its team and its users" },
+      {
+        text: "A bug bounty: the network reviewed by its team and its users",
+        early: "Open since 23 December 2026: up to 50,000 ZOKA for a critical bug, paid from the Community treasury wallet, whose view key is public. Rules and amounts are in SECURITY.md.",
+      },
     ],
     mainnet: { name: "Zoka Quantic Mainnet", target: "Target: Q1 2027" },
   },

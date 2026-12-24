@@ -1,0 +1,9 @@
+# no-transform: Cloudflare leaves the pages as the site sent them, so it adds
+# no script of its own (Web Analytics) to them. The built files in /assets/
+# drop it, so Cloudflare still compresses them.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
