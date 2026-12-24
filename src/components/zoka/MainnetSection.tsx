@@ -1,6 +1,6 @@
 import { ArrowUpRight, Clock, Globe, Monitor, ScanLine, Server, Smartphone, Terminal } from "lucide-react";
 import type { ReactNode } from "react";
-import { AUTHORITY_GUIDE, EXCHANGE_GUIDE_MAINNET, MAINNET_API_HOST, MAINNET_CAPACITY, MAINNET_EXPLORER_HOST, MAINNET_WALLET_HOST, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, papers } from "./links";
+import { AUTHORITY_GUIDE, EXCHANGE_GUIDE_MAINNET, MAINNET_API_HOST, MAINNET_CAPACITY, MAINNET_EXPLORER_HOST, MAINNET_POOL_HOST, MAINNET_STRATUM, MAINNET_WALLET_HOST, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, papers } from "./links";
 import { MAINNET_NAME, MAINNET_TARGET, TESTNET_NAME } from "./network";
 
 // The mainnet window (#mainnet): the parameters frozen in the released node
@@ -216,8 +216,10 @@ const MainnetSection = () => (
         ))}
       </div>
       <p className="mt-6 text-sm">
-        Mining: XMRig through your own node, or the official pool without custody, which pays its miners in each block
-        it finds; its fee on the mainnet is 1%. Exchanges use the same kit as on the testnet, with{" "}
+        Mining: XMRig through your own node, or the official pool without custody at {MAINNET_POOL_HOST}, which pays
+        its miners in each block it finds; XMRig points at{" "}
+        <code className="font-mono text-[0.9em]">{MAINNET_STRATUM}</code> and the fee is 1%. Exchanges use the same kit
+        as on the testnet, with{" "}
         <code className="font-mono text-[0.9em]">--network mainnet</code>.
       </p>
       <div className="mt-4 flex flex-wrap gap-6">

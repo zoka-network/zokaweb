@@ -32,6 +32,10 @@ export const AUTHORITY_GUIDE = `${NETWORK_REPO}/blob/main/docs/AUTHORITY-OPERATO
 export const MAINNET_API_HOST = "api.zoka.network";
 export const MAINNET_WALLET_HOST = "app.zoka.network";
 export const MAINNET_EXPLORER_HOST = "explorer.zoka.network";
+// The mainnet pool: its page and the Stratum XMRig points at (port 4444; the
+// testnet pool keeps 3333 on the same server).
+export const MAINNET_POOL_HOST = "pool.zoka.network";
+export const MAINNET_STRATUM = "stratum.pool.zoka.network:4444";
 // SHA-256 of the hybrid (Ed25519 + ML-DSA-65) release key, in groups of eight.
 export const RELEASE_KEY_FINGERPRINT = "61c2afa5 67d79ad5 c43a89c5 82656f55 ffc888a5 4ac06ddc 8445dece 63ed5c99";
 

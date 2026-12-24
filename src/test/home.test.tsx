@@ -216,6 +216,9 @@ describe("the home", () => {
     expect(within(dialog).getAllByText("At launch")).toHaveLength(6);
     // The mainnet's own names, apart from the testnet's: named, not linked.
     for (const host of ["app.zoka.network", "explorer.zoka.network"]) expect(within(dialog).getByText(host)).toBeInTheDocument();
+    // The mainnet pool, named with its Stratum (4444: the testnet pool keeps 3333 on the same server).
+    expect(dialog).toHaveTextContent(/pool\.zoka\.network/);
+    expect(within(dialog).getByText("stratum.pool.zoka.network:4444")).toBeInTheDocument();
     for (const link of within(dialog).getAllByRole("link")) {
       const href = link.getAttribute("href")!;
       if (href.startsWith("#")) {
