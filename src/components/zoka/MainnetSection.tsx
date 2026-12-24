@@ -42,9 +42,9 @@ const parameters: { name: string; mainnet: ReactNode; testnet: ReactNode }[] = [
   { name: "Fee", mainnet: "Exactly 0.0002, 0.0004 or 0.0008 ZOKA, for a payment that spends two, four or eight notes", testnet: "The same, in ZKA" },
   { name: "Memo", mainnet: "512 bytes, encrypted with the note", testnet: "The same" },
   { name: "Coinbase", mainnet: "Up to 64 outputs from block 2, so a pool pays its miners in the block", testnet: "Up to 64 from block 25,000" },
-  { name: "Proof", mainnet: "Version 4 from block 1; version 3 is never valid", testnet: "Version 4 from block 10,000" },
+  { name: "Proof", mainnet: "Version 5 from block 1: version 4 with nullifiers a full view key can see; versions 3 and 4 are never valid", testnet: "Version 4 from block 10,000" },
   { name: "Addresses", mainnet: <><code>ZQ…</code>, always 63 characters, with an exchange's customer code inside; full form <code>ZQKEY…</code></>, testnet: <><code>zqtest2…</code> (57), deposits <code>zqtesti2…</code></> },
-  { name: "View keys", mainnet: <><code>zqview2…</code>; incoming only <code>zqviewin2…</code></>, testnet: <><code>zqtestview2…</code>, <code>zqtestviewin2…</code></> },
+  { name: "View keys", mainnet: <><code>zqview2…</code>, which carries the nullifier key and sees every spend; incoming only <code>zqviewin2…</code></>, testnet: <><code>zqtestview2…</code>, <code>zqtestviewin2…</code></> },
   { name: "Checkpoints", mainnet: "Ed25519 + ML-DSA-65; two of three team keys, four of six within six months; each signs the hash of block 1", testnet: "Two of three team keys" },
   { name: "Node API", mainnet: <>Local <code>127.0.0.1:9240</code>; public <code>{MAINNET_API_HOST}</code></>, testnet: <>Local <code>127.0.0.1:9140</code>; public <code>api.zokascan.cc</code></> },
 ];
@@ -164,7 +164,8 @@ const MainnetSection = () => (
       </ul>
       <p className="mt-6">
         The three wallets publish their full view keys at launch, on ZokaScan's Treasury page. Anyone can read what each
-        one holds and every coin that leaves it; a view key cannot spend. The Development schedule is a commitment the
+        one holds and every coin that leaves it: on the mainnet a full view key carries the wallet's nullifier key, so it
+        sees every spend, even one that left no record for it. A view key cannot spend. The Development schedule is a commitment the
         team publishes, not a rule the network enforces: the view keys are how you check it. The circulating supply
         leaves out what the treasury holds.
       </p>

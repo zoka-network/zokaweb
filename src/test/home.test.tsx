@@ -204,6 +204,9 @@ describe("the home", () => {
       expect(within(table).getAllByText(value, { exact: false }).length).toBeGreaterThan(0);
     }
     expect(within(table).getByRole("rowheader", { name: "Difficulty" }).closest("tr")).toHaveTextContent(/starts at 16 bits, half-life 30 minutes/);
+    // T1: the mainnet's proof is version 5, and its full view key sees every spend.
+    expect(within(table).getByRole("rowheader", { name: "Proof" }).closest("tr")).toHaveTextContent(/Version 5 from block 1/);
+    expect(within(table).getByRole("rowheader", { name: "View keys" }).closest("tr")).toHaveTextContent(/sees every spend/);
     // The premine and the checkpoints, said plainly.
     const treasury = within(within(dialog).getByRole("list", { name: "The treasury" })).getAllByRole("listitem").map((li) => li.textContent);
     expect(treasury.map((text) => text?.split(" ZOKA")[0])).toEqual(["Development2,500,000", "Liquidity1,500,000", "Community1,000,000"]);
