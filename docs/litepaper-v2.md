@@ -147,8 +147,9 @@ first.
   and no later block can carry an earlier time. So nobody can mine cheap blocks before the
   start. The difficulty starts low and adjusts with every block; if many miners arrive at
   once, it catches up within an hour or two.
-- **The smaller proofs from the first block.** Proof version 4, the one the testnet switched
-  to at block 10,000, is the only one the mainnet accepts.
+- **The smaller proofs from the first block.** Proof version 5 is the only one the mainnet
+  accepts: version 4, the one the testnet switched to at block 10,000, with one more step that
+  lets a full view key see every spend of its wallet. It weighs and takes the same.
 - **The team's checkpoints, said plainly.** At launch, two of the team's three keys sign which
   chain is the canonical one. Within six months, three operators outside the team add their
   keys and a checkpoint needs four of six, so the team cannot sign one alone. As the chain
@@ -196,7 +197,9 @@ the rule; perfect protection against every possible observer is not a promise we
   costs, and the other 2 million at most 83,333.33 a month for 24 months. That schedule is our
   published promise, not a rule of the network: the view keys are how you check it.
 - **Anyone can read the treasury.** The three wallets publish their full view keys, which
-  show what each one holds and every coin that leaves it but cannot spend. The explorer has a
+  show what each one holds and every coin that leaves it but cannot spend. On the mainnet a
+  full view key carries the wallet's nullifier key, so it sees every spend, even one made by
+  modified software that left no record for it. The explorer has a
   treasury page that checks Development against its schedule, and it counts as circulating
   only what has been issued minus what the treasury holds. On the testnet the premine is test
   coins, like all the others.
