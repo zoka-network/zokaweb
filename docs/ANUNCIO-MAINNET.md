@@ -1,9 +1,13 @@
 # Anuncio de la mainnet (borrador)
 
-Borrador del 23/12/2026 para el día L. No se publica ni se envía sin el OK del
-usuario. Hay dos versiones en cada idioma: una larga (zoka.network, la release
-de GitHub y GitLab, un hilo en X) y una corta para Discord, que con los
-marcadores completos queda por debajo de los 2.000 caracteres.
+Borrador del 23/12/2026, aprobado el 24/12. Sale en dos momentos:
+
+1. **T−7, el aviso de la fecha** (al final de este archivo): una semana antes,
+   en Discord, X y zoka.network. Lleva solo la fecha y la hora de apertura.
+2. **El día L, el anuncio:** dos versiones en cada idioma, una larga
+   (zoka.network, la release de GitHub y GitLab, un hilo en X) y una corta
+   para Discord, que con los marcadores completos queda por debajo de los
+   2.000 caracteres.
 
 ## Marcadores
 
@@ -367,3 +371,31 @@ Descargas [VERSIÓN] (ZSilent, ZKAPriv, minero CLI, billetera web): https://zoka
 Verificá: `zoka release verify SHA256SUMS.txt` · clave 61c2afa5…63ed5c99
 Pool sin custodia, comisión del 1 %: https://pool.zoka.network · `stratum.pool.zoka.network:4444`
 Las monedas de la testnet nunca pasan a la mainnet.
+
+---
+
+## Aviso de la fecha (T−7)
+
+Una semana antes del día L. El marcador es el mismo que en el anuncio:
+`[HORA DE APERTURA UTC]`, que en este aviso también lleva el día de la semana.
+No hay hash ni versiones: salen el día L.
+
+### English
+
+**Zoka Quantic Mainnet opens on [HORA DE APERTURA UTC]**
+The date is set. Block 1, the premine, is mined a few hours before the opening and its hash goes into the release binaries; no block after it can carry a time earlier than the opening, so nobody can start early.
+• ZOKA · 23M at most · 2-minute blocks · RandomX with XMRig · private payments in a post-quantum pool (STARK, X-Wing, ML-DSA)
+• On the day: ZSilent, ZKAPriv, the CLI miner, the web wallet at https://app.zoka.network, ZokaScan at https://explorer.zoka.network and the pool at https://pool.zoka.network (`stratum.pool.zoka.network:4444`)
+• Verify every download: `zoka release verify SHA256SUMS.txt` · key 61c2afa5…63ed5c99
+• Exchanges: the kit is ready, https://github.com/zoka-network/zokanetwork/blob/main/docs/EXCHANGE-INTEGRATION.md#9-on-the-mainnet · zokanetwork@proton.me
+Zoka Quantic Testnet keeps running. Testnet coins never become mainnet coins.
+
+### Castellano
+
+**Zoka Quantic Mainnet abre el [HORA DE APERTURA UTC]**
+La fecha está fijada. El bloque 1, el del premine, se mina unas horas antes de la apertura y su hash va adentro de los binarios de la release; ningún bloque después puede tener una hora anterior a la apertura, así que nadie arranca antes.
+• ZOKA · 23M como máximo · bloques de 2 minutos · RandomX con XMRig · pagos privados en un pool postcuántico (STARK, X-Wing, ML-DSA)
+• Ese día: ZSilent, ZKAPriv, el minero CLI, la billetera web en https://app.zoka.network, ZokaScan en https://explorer.zoka.network y el pool en https://pool.zoka.network (`stratum.pool.zoka.network:4444`)
+• Verificá cada descarga: `zoka release verify SHA256SUMS.txt` · clave 61c2afa5…63ed5c99
+• Exchanges: el kit está listo, https://github.com/zoka-network/zokanetwork/blob/main/docs/EXCHANGE-INTEGRATION.md#9-on-the-mainnet · zokanetwork@proton.me
+Zoka Quantic Testnet sigue andando. Las monedas de la testnet nunca pasan a la mainnet.
