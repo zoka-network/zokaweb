@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Index from "@/pages/Index";
-import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_URL, POOL_URL, PUBLIC_API_URL, WALLET_DOWNLOAD, WEB_WALLET_URL } from "@/components/zoka/links";
+import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_URL, POOL_URL, PUBLIC_API_URL, WALLET_DOWNLOAD, WEB_WALLET_URL, ZKAPRIV_DOWNLOAD } from "@/components/zoka/links";
 
 vi.mock("@/components/zoka/HeroVideo", () => ({ default: () => null }));
 
@@ -129,6 +129,8 @@ describe("section navigation", () => {
   it("sends the home CTAs to the wallet installer and the declared public explorer", () => {
     render(<Index />);
     expect(screen.getByRole("link", { name: "Download wallet" })).toHaveAttribute("href", WALLET_DOWNLOAD);
+    expect(screen.getByRole("link", { name: "Download ZSilent for Windows" })).toHaveAttribute("href", WALLET_DOWNLOAD);
+    expect(screen.getByRole("link", { name: "Download ZKAPriv for Android" })).toHaveAttribute("href", ZKAPRIV_DOWNLOAD);
     const explorer = screen.getByRole("link", { name: "Explore the network" });
     expect(explorer).toHaveAttribute("href", "https://zokascan.cc");
     expect(explorer).not.toHaveAccessibleDescription("ZokaScan is temporarily offline.");
