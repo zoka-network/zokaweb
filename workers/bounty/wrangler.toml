@@ -22,7 +22,7 @@ destination_address = "zokanetwork@proton.me"
 # `npx wrangler kv namespace create zoka-bounty`.
 [[kv_namespaces]]
 binding = "BOUNTY"
-id = "REEMPLAZAR-con-el-id-de-wrangler-kv-namespace-create"
+id = "cbcd10d2824b404cacf05362d4b64b0a"
 
 [vars]
 # El remitente que ya usa el Worker de las alertas (zoka-alertas).
