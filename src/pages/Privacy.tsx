@@ -35,8 +35,8 @@ const Privacy = () => {
           Privacy
         </h1>
         <p className="guide-summary">
-          Zoka's apps are self-custodial. There are no accounts, no sign-up, no advertising, no analytics and no usage
-          telemetry. Your recovery words, spending keys and view keys stay on your device. This page covers ZKAPriv for
+          Zoka's apps are self-custodial. There are no accounts, no sign-up, no advertising and no analytics of our own.
+          Your recovery words, spending keys and view keys stay on your device. This page covers ZKAPriv for
           Android, ZSilent for Windows, the web wallet and the servers the Zoka team runs for the network.
         </p>
 
@@ -85,6 +85,11 @@ const Privacy = () => {
           <li>
             The camera is used only to scan QR codes, and only if you allow it. Screenshots of the wallet are blocked.
             Copying or sharing an address hands it to the clipboard or the app you choose.
+          </li>
+          <li>
+            The QR scanner is Google's ML Kit, which runs on the phone. When you use it, ML Kit sends Google diagnostic
+            data: the device model and Android version, the app's name and version, performance figures and a
+            per-installation identifier that Google says does not identify you or your phone.
           </li>
           <li>Uninstalling the app removes its private storage. Keep your 24 words first: nobody can recover them for you.</li>
         </ul>
