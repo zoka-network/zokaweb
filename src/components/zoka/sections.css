@@ -261,7 +261,11 @@
   .mn-countdown-pill { gap: 8px; padding: 9px 14px; font-size: 9px; letter-spacing: .08em; }
 }
 
-/* The cryptography table in Tech: four columns on a desktop. */
-.crypto-table tbody th { width: 16%; }
-.crypto-table td:nth-child(3) { width: 21%; color: #a1a1a8; }
-.crypto-table td:last-child { width: 25%; }
+/* The cryptography table in Tech: four columns from 640 px; on a phone each
+   row is a card, like the mainnet's parameters. */
+.crypto-table td:nth-child(3) { color: #a1a1a8; }
+@media (min-width: 640px) {
+  .crypto-table tbody th { width: 16%; }
+  .crypto-table td:nth-child(3) { width: 21%; }
+  .crypto-table td:last-child { width: 25%; }
+}
