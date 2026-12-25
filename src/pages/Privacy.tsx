@@ -73,8 +73,9 @@ const Privacy = () => {
             keys: the outputs are opened on the phone.
           </li>
           <li>
-            Publishing your short address shares your full address with the network's address directory. Resolving
-            someone's short address reveals that lookup to the peers that answer it. Paying an exchange's deposit address
+            The app publishes your short address in the network's address directory, so others can pay it: this shares
+            your full address with the directory, which is public. Resolving someone's short address reveals that lookup
+            to the peers that answer it. Paying an exchange's deposit address
             puts the customer code it carries into the encrypted memo, for the exchange to read.
           </li>
           <li>
