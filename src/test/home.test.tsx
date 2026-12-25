@@ -184,6 +184,9 @@ describe("the home", () => {
         expect(sections, href).toContain(section);
         if (topic) expect(docsGuideIds, href).toContain(topic);
         expect(link).not.toHaveAttribute("target");
+      } else if (href === "/privacy") {
+        // A page of this site (src/App.tsx routes), opened in the same tab.
+        expect(link).not.toHaveAttribute("target");
       } else {
         expect(href, link.textContent ?? "").toMatch(/^(https:\/\/|\/ZOKA_Quantic_)/);
         expect(link).toHaveAttribute("target", "_blank");
