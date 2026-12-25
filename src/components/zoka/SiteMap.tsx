@@ -45,6 +45,7 @@ const siteMap: { title: string; links: MapLink[] }[] = [
       { label: "Whitepaper", href: whitepaper, external: true },
       { label: "Litepaper", href: litepaper, external: true },
       { label: "About · Manifesto", href: "#about" },
+      { label: "Privacy", href: "/privacy" },
     ],
   },
   {
