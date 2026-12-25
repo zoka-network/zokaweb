@@ -58,6 +58,7 @@ const siteMap: { title: string; links: MapLink[] }[] = [
     title: "Build",
     links: [
       { label: "Build & develop", href: "#docs/developers" },
+      { label: "Bug bounty", href: "#bounty" },
       { label: "Public API", href: PUBLIC_API_URL, external: true },
       { label: "Integration kit", href: EXCHANGE_GUIDE, external: true },
       { label: "Source on GitHub", href: REPO_BASE, external: true },

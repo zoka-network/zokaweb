@@ -2,7 +2,7 @@ import { Menu, X } from "lucide-react";
 import { useRef, useState } from "react";
 import EcosystemMenu, { EcosystemMobile } from "./EcosystemMenu";
 
-export type SectionKey = "about" | "tech" | "mainnet" | "download" | "explorer" | "docs" | "github";
+export type SectionKey = "about" | "tech" | "mainnet" | "download" | "explorer" | "docs" | "github" | "bounty";
 
 const links: { key: SectionKey; label: string }[] = [
   { key: "tech", label: "Tech" },

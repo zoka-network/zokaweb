@@ -3,6 +3,7 @@ import TechSection from "./TechSection";
 import DocsSection from "./DocsSection";
 import DownloadSection from "./DownloadSection";
 import MainnetSection from "./MainnetSection";
+import BountySection from "./BountySection";
 import { EXPLORER_URL, REPO_BASE, NETWORK_REPO, WALLET_REPO, MOBILE_REPO, WEB_WALLET_REPO, FAUCET_REPO } from "./links";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, Github, Boxes, ScanLine, Hash, KeyRound } from "lucide-react";
@@ -257,6 +258,16 @@ const content: Record<SectionKey, { eyebrow: string; title: React.ReactNode; bod
       </>
     ),
     body: <MainnetSection />,
+  },
+  bounty: {
+    eyebrow: "VIII. BUG BOUNTY · UP TO 50,000 ZOKA",
+    title: (
+      <>
+        Break it before anyone else does.<br />
+        <span className="text-muted-foreground">Get paid for it.</span>
+      </>
+    ),
+    body: <BountySection />,
   },
   download: {
     eyebrow: "III. DOWNLOAD · TESTNET CLIENTS",
@@ -519,7 +530,7 @@ const SectionOverlay = ({ active, topic, onClose }: Props) => {
               {data.title}
             </Dialog.Title>
             <div className="text-base md:text-lg text-muted-foreground font-light leading-relaxed animate-fade-in">
-              {active === "docs" ? <DocsSection topic={topic} /> : active === "tech" ? <TechSection topic={topic} /> : data.body}
+              {active === "docs" ? <DocsSection topic={topic} /> : active === "tech" ? <TechSection topic={topic} /> : active === "bounty" ? <BountySection topic={topic} /> : data.body}
             </div>
           </div>
         </div>

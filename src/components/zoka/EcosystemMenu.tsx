@@ -3,6 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { ecosystemFoot, ecosystemGroups, type EcosystemLink } from "./ecosystem";
 
 const external = (href: string) => /^https?:\/\//.test(href) || href.endsWith(".pdf");
+// Links that open a new tab carry the diagonal arrow; sections of this site, a plain one.
+const LinkArrow = ({ href, className, size }: { href: string; className: string; size: number }) => {
+  const Arrow = external(href) ? ArrowUpRight : ArrowRight;
+  return <Arrow className={className} size={size} strokeWidth={1.5} aria-hidden="true" />;
+};
 
 const EcosystemItem = ({ item, onPick }: { item: EcosystemLink; onPick: () => void }) => (
   <li>
@@ -15,7 +20,7 @@ const EcosystemItem = ({ item, onPick }: { item: EcosystemLink; onPick: () => vo
       <span className="eco-item-head">
         <span className="eco-item-name">{item.name}</span>
         {item.tag && <span className="eco-tag">{item.tag}</span>}
-        <ArrowUpRight className="eco-item-arrow" size={14} strokeWidth={1.5} aria-hidden="true" />
+        <LinkArrow href={item.href} className="eco-item-arrow" size={14} />
       </span>
       <span className="eco-item-where">{item.where}</span>
       <span className="eco-item-text">{item.description}</span>
@@ -119,7 +124,7 @@ export const EcosystemMobile = ({ onPick }: { onPick: () => void }) => (
                   {item.tag && <span className="eco-tag">{item.tag}</span>}
                 </span>
                 <span className="eco-mobile-where">{item.where}</span>
-                <ArrowUpRight className="eco-mobile-arrow" size={15} strokeWidth={1.5} aria-hidden="true" />
+                <LinkArrow href={item.href} className="eco-mobile-arrow" size={15} />
               </a>
             </li>
           ))}

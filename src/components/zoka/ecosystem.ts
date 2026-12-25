@@ -1,5 +1,4 @@
 import {
-  BUG_BOUNTY,
   EXCHANGE_GUIDE,
   EXCHANGE_GUIDE_MAINNET,
   EXPLORER_URL,
@@ -135,8 +134,8 @@ export const ecosystemBuild: EcosystemLink[] = [
   },
   {
     name: "Bug bounty",
-    where: "SECURITY.md · up to 50,000 ZOKA",
-    href: BUG_BOUNTY,
+    where: "Up to 50,000 ZOKA · report form",
+    href: "#bounty",
     description: "Report a flaw privately; paid from the Community treasury wallet.",
   },
   {

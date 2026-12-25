@@ -83,7 +83,6 @@ describe("section navigation", () => {
       [/^Public API/, PUBLIC_API_URL, build],
       [/^Integration kit/, EXCHANGE_GUIDE, build],
       [/^Whitepaper/, "/ZOKA_Quantic_Whitepaper.pdf", build],
-      [/^Bug bounty/, "https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md", build],
       [/^Source code/, "https://github.com/zoka-network", build],
     ];
     for (const [name, href, where] of expected) {
@@ -92,6 +91,9 @@ describe("section navigation", () => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
+    const bounty = within(build).getByRole("link", { name: /^Bug bounty/ });
+    expect(bounty).toHaveAttribute("href", "#bounty");
+    expect(bounty).not.toHaveAttribute("target");
     expect(within(testnet).getByRole("link", { name: /^Mining pool/ })).toHaveTextContent("testnet-pool.zoka.network");
 
     fireEvent.keyDown(document, { key: "Escape" });

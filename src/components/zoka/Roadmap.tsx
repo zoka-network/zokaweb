@@ -9,6 +9,8 @@ interface Item {
   text: string;
   /** Finished before its year: what was done, and since when. */
   early?: string;
+  /** A page of the site about it. */
+  link?: { href: string; label: string };
 }
 
 interface Stage {
@@ -48,7 +50,8 @@ const stages: Stage[] = [
       { text: "A pool tab in ZSilent, and support for Monero pool software" },
       {
         text: "A bug bounty: the network reviewed by its team and its users",
-        early: "Open since 23 December 2026: up to 50,000 ZOKA for a critical bug, paid from the Community treasury wallet, whose view key is public. Rules and amounts are in SECURITY.md.",
+        early: "Open since 23 December 2026: up to 50,000 ZOKA for a critical bug, paid from the Community treasury wallet, whose view key is public.",
+        link: { href: "#bounty", label: "Rules, rewards and the report form →" },
       },
     ],
     mainnet: { name: "Zoka Quantic Mainnet", target: "Target: Q1 2027" },
@@ -102,7 +105,15 @@ const Roadmap = () => (
                           <Check size={11} strokeWidth={2.4} aria-hidden="true" />
                           Done, ahead of schedule
                         </span>
-                        <span className="road-early-note">{item.early}</span>
+                        <span className="road-early-note">
+                          {item.early}
+                          {item.link && (
+                            <>
+                              {" "}
+                              <a className="text-link" href={item.link.href}>{item.link.label}</a>
+                            </>
+                          )}
+                        </span>
                       </>
                     )}
                   </span>

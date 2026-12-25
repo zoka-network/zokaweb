@@ -1,0 +1,38 @@
+# Recepción de reportes del programa de recompensas. Ver README.md antes de
+# desplegar: hace falta el KV y el secreto BOUNTY_SECRET.
+name = "zoka-bounty"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Mismo origen que la página: el formulario no necesita CORS. La ruta de un
+# Worker en la zona corre antes que Pages para esa ruta.
+routes = [
+  { pattern = "zoka.network/api/bounty/*", zone_name = "zoka.network" },
+  { pattern = "www.zoka.network/api/bounty/*", zone_name = "zoka.network" },
+]
+
+# El correo sale por Email Routing de zoka.network, como el de las alertas:
+# solo a direcciones verificadas en la cuenta.
+[[send_email]]
+name = "MAIL"
+destination_address = "zokanetwork@proton.me"
+
+# Desafíos usados y límites por IP y por día. El id sale de
+# `npx wrangler kv namespace create zoka-bounty`.
+[[kv_namespaces]]
+binding = "BOUNTY"
+id = "REEMPLAZAR-con-el-id-de-wrangler-kv-namespace-create"
+
+[vars]
+# El remitente que ya usa el Worker de las alertas (zoka-alertas).
+FROM = "alertas@zoka.network"
+TO = "zokanetwork@proton.me"
+# 18 bits: unos 3 segundos en una PC común.
+DIFFICULTY = "18"
+MAX_BYTES = "262144"
+PER_IP_HOUR = "5"
+DAILY_CAP = "100"
+# Id de la subclave de cifrado de zokanetwork@proton.me (huella de la clave
+# principal C60B 9C20 9671 39CC 2BE8 2242 77E9 A24E 8444 9877).
+RECIPIENT_KEY_IDS = "e94265a395be17f1"
