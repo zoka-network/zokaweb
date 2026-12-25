@@ -55,7 +55,6 @@ describe("launch day (MAINNET_LIVE)", () => {
       /\/zsilent-core\/releases\/tag\/mainnet-v/,
     );
     expect(screen.getByRole("link", { name: /download zkapriv/i }).getAttribute("href")).toMatch(/\/zkapriv\/releases\/tag\/mainnet-v/);
-    expect(screen.getByRole("link", { name: /join the mining pool \(mainnet/i })).toHaveAttribute("href", "https://pool.zoka.network");
   });
 
   it("turns every At launch card of the mainnet window into a link", () => {

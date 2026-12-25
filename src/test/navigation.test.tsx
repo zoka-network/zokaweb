@@ -130,9 +130,7 @@ describe("section navigation", () => {
     render(<Index />);
     expect(screen.getByRole("link", { name: "Download ZSilent for Windows" })).toHaveAttribute("href", WALLET_DOWNLOAD);
     expect(screen.getByRole("link", { name: "Download ZKAPriv for Android" })).toHaveAttribute("href", ZKAPRIV_DOWNLOAD);
-    const pool = screen.getByRole("link", { name: /^Join the mining pool \(testnet/ });
-    expect(pool).toHaveAttribute("href", POOL_URL);
-    expect(pool).toHaveAttribute("target", "_blank");
+    expect(screen.queryByRole("link", { name: /^Join the mining pool/ })).not.toBeInTheDocument();
     const explorer = screen.getByRole("link", { name: "Explore the network" });
     expect(explorer).toHaveAttribute("href", "https://zokascan.cc");
     expect(explorer).not.toHaveAccessibleDescription("ZokaScan is temporarily offline.");
