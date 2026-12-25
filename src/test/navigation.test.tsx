@@ -8,6 +8,9 @@ vi.mock("@/components/zoka/HeroVideo", () => ({ default: () => null }));
 beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(cleanup);
 
+/** A column of the Ecosystem menu (desktop or phone), by its title. */
+const column = (menu: HTMLElement, title: string) => within(menu).getByRole("heading", { name: title }).parentElement!;
+
 const navigateHash = (hash: string) => {
   window.history.pushState(null, "", hash);
   fireEvent(window, new HashChangeEvent("hashchange"));
@@ -60,23 +63,35 @@ describe("section navigation", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(panel).not.toHaveAttribute("hidden");
     const menu = within(panel).getByRole("navigation", { name: "Ecosystem" });
-    const expected: [RegExp, string][] = [
-      [/^Web wallet/, WEB_WALLET_URL],
-      [/^ZokaScan/, EXPLORER_URL],
-      [/^Mining pool/, POOL_URL],
-      [/^Faucet/, FAUCET_URL],
-      [/^Public API/, PUBLIC_API_URL],
-      [/^Integration kit/, EXCHANGE_GUIDE],
-      [/^Whitepaper/, "/ZOKA_Quantic_Whitepaper.pdf"],
-      [/^Source code/, "https://github.com/zoka-network"],
+    expect(within(menu).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Mainnet · Coming soon", "Testnet", "Build"]);
+    // Before launch the Mainnet column names what opens on launch day, and every item opens the mainnet window.
+    const soon = column(menu, "Mainnet · Coming soon");
+    for (const host of ["app.zoka.network", "explorer.zoka.network", "pool.zoka.network"]) expect(soon).toHaveTextContent(host);
+    expect(soon).not.toHaveTextContent("api.zoka.network");
+    for (const link of within(soon).getAllByRole("link")) {
+      expect(link).toHaveAttribute("href", "#mainnet");
+      expect(link).not.toHaveAttribute("target");
+    }
+    expect(within(soon).getAllByRole("link").map((l) => l.querySelector(".eco-item-name")?.textContent)).toEqual(["Web wallet", "ZokaScan", "Mining pool", "Node API", "Exchange kit"]);
+    const testnet = column(menu, "Testnet");
+    const build = column(menu, "Build");
+    const expected: [RegExp, string, HTMLElement][] = [
+      [/^Web wallet/, WEB_WALLET_URL, testnet],
+      [/^ZokaScan/, EXPLORER_URL, testnet],
+      [/^Mining pool/, POOL_URL, testnet],
+      [/^Faucet/, FAUCET_URL, testnet],
+      [/^Public API/, PUBLIC_API_URL, build],
+      [/^Integration kit/, EXCHANGE_GUIDE, build],
+      [/^Whitepaper/, "/ZOKA_Quantic_Whitepaper.pdf", build],
+      [/^Source code/, "https://github.com/zoka-network", build],
     ];
-    for (const [name, href] of expected) {
-      const link = within(menu).getByRole("link", { name });
+    for (const [name, href, where] of expected) {
+      const link = within(where).getByRole("link", { name });
       expect(link).toHaveAttribute("href", href);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
-    expect(within(menu).getByRole("link", { name: /^Mining pool/ })).toHaveTextContent("testnet-pool.zoka.network");
+    expect(within(testnet).getByRole("link", { name: /^Mining pool/ })).toHaveTextContent("testnet-pool.zoka.network");
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(panel).toHaveAttribute("hidden");
@@ -102,8 +117,9 @@ describe("section navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const sheet = document.getElementById("mobile-navigation")!;
     const menu = within(sheet).getByRole("navigation", { name: "Ecosystem" });
-    expect(within(menu).getByRole("link", { name: /^Mining pool/ })).toHaveAttribute("href", POOL_URL);
-    fireEvent.click(within(menu).getByRole("link", { name: /^Web wallet/ }));
+    expect(within(column(menu, "Testnet")).getByRole("link", { name: /^Mining pool/ })).toHaveAttribute("href", POOL_URL);
+    expect(within(column(menu, "Mainnet · Coming soon")).getByRole("link", { name: /^Mining pool/ })).toHaveAttribute("href", "#mainnet");
+    fireEvent.click(within(column(menu, "Testnet")).getByRole("link", { name: /^Web wallet/ }));
     expect(sheet).toHaveAttribute("hidden");
   });
 

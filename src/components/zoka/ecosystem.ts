@@ -22,8 +22,10 @@ import { MAINNET_LIVE } from "./network";
 
 // Everything Zoka runs on its own addresses, in one place: the Ecosystem menu
 // and the footer read from here, so a new site is added once. Until the
-// mainnet is live (MAINNET_LIVE) the menu has the testnet's apps and the
-// tools; from launch day, a Mainnet column first, the testnet next to it.
+// mainnet is live (MAINNET_LIVE) the menu has a "Mainnet · Coming soon" column
+// whose items open the mainnet window (#mainnet), never a mainnet host, next to
+// the testnet's apps and the tools; from launch day, the Mainnet column links
+// the mainnet's sites.
 
 export interface EcosystemLink {
   name: string;
@@ -86,6 +88,29 @@ export const ecosystemMainnet: EcosystemLink[] = [
   },
 ];
 
+/**
+ * The mainnet before launch: what opens on launch day, named, each item opening
+ * the mainnet window. The public API is named without its host: until launch it
+ * serves rehearsals, not the mainnet.
+ */
+export const ecosystemMainnetSoon: EcosystemLink[] = [
+  ...ecosystemMainnet.map((item) => ({ ...item, href: "#mainnet", tag: "Soon" })),
+  {
+    name: "Node API",
+    where: "Public API · at launch",
+    href: "#mainnet",
+    description: "Status, blocks, supply and the scan pages for light wallets.",
+    tag: "Soon",
+  },
+  {
+    name: "Exchange kit",
+    where: "Wallet RPC · --network mainnet",
+    href: "#mainnet",
+    description: "The testnet's integration kit, on the mainnet from launch day.",
+    tag: "Soon",
+  },
+];
+
 export const ecosystemBuild: EcosystemLink[] = [
   {
     name: "Public API",
@@ -128,7 +153,8 @@ export const ecosystemGroups: EcosystemGroup[] = MAINNET_LIVE
       { title: "Build", items: ecosystemBuild },
     ]
   : [
-      { title: "Apps", items: ecosystemApps },
+      { title: "Mainnet · Coming soon", items: ecosystemMainnetSoon },
+      { title: "Testnet", items: ecosystemApps },
       { title: "Build", items: ecosystemBuild },
     ];
 

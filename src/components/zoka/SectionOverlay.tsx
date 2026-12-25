@@ -519,7 +519,7 @@ const SectionOverlay = ({ active, topic, onClose }: Props) => {
               {data.title}
             </Dialog.Title>
             <div className="text-base md:text-lg text-muted-foreground font-light leading-relaxed animate-fade-in">
-              {active === "docs" ? <DocsSection topic={topic} /> : data.body}
+              {active === "docs" ? <DocsSection topic={topic} /> : active === "tech" ? <TechSection topic={topic} /> : data.body}
             </div>
           </div>
         </div>

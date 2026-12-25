@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
 import HeroVideo from "./HeroVideo";
+import MainnetCountdown from "./MainnetCountdown";
 import ParticleFloor from "./ParticleFloor";
 import { MAINNET_LIVE, TESTNET_LIVE } from "./network";
 import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_WALLET_RELEASE, WALLET_DOWNLOAD } from "./links";
@@ -38,6 +39,7 @@ const Hero = ({ active }: HeroProps) => {
           </h1>
           <p className="quantic-tagline">Zero knowledge by default.</p>
           <p className="quantic-description">A private blockchain with post-quantum encryption.<br />Your keys. Your payments. Your business.</p>
+          {!MAINNET_LIVE && <MainnetCountdown variant="hero" />}
           <div className="quantic-actions">
             <a
               href={MAINNET_LIVE ? MAINNET_WALLET_RELEASE : WALLET_DOWNLOAD}
