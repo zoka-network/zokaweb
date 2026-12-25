@@ -17,6 +17,7 @@ import {
   MAINNET_WALLET_URL,
   MAINNET_ZKAPRIV_RELEASE,
   RELEASE_KEY_FINGERPRINT,
+  RELEASE_SLH_DSA_FINGERPRINT,
   RELEASE_VERIFICATION,
   papers,
 } from "./links";
@@ -299,6 +300,12 @@ const MainnetSection = () => (
       </p>
       <pre className="guide-code mn-fingerprint">
         <code>{RELEASE_KEY_FINGERPRINT}</code>
+      </pre>
+      <p>
+        A third signature, with SLH-DSA-SHA2-128s, rests on hash functions alone. Its key's fingerprint:
+      </p>
+      <pre className="guide-code mn-fingerprint">
+        <code>{RELEASE_SLH_DSA_FINGERPRINT}</code>
       </pre>
       <div className="flex flex-wrap gap-6">
         <External href={RELEASE_VERIFICATION}>Step-by-step guide, with OpenSSL</External>
