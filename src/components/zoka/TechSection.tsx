@@ -1,4 +1,5 @@
 import { ArrowUpRight, Check, ChevronDown, LockKeyhole, Radio, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { NETWORK_REPO } from "./links";
 import { MAINNET_NAME, TESTNET_NAME } from "./network";
 
@@ -11,7 +12,37 @@ const layers = [
   { name: "Hybrid signatures · Ed25519 + ML-DSA-65", role: "Sign the chain's checkpoints and every release.", body: "Each authority key signs with Ed25519 and ML-DSA-65 at once, and nodes verify both halves. A checkpoint counts when two of the three authority keys sign it, and every block is signed once three more are on top of it. It fixes a canonical block at a height and prevents following a conflicting branch below it; it cannot make an invalid block valid, create extra coins or spend a user's wallet. Each network has its own authority keys. Within six months of the mainnet's launch, three operators outside the team add their keys, and a checkpoint then needs four of six. Releases are signed the same way: the checksum list of every release carries a hybrid signature that OpenSSL can check.", status: "Required by Quantic", source: "src/quantic", detail: "Checkpoints are declared trust in their signers for chain selection. They do not replace independent validation: every node still checks every block." },
 ];
 
-const TechSection = () => <div className="space-y-14">
+
+/**
+ * The cryptography of Zoka Quantic, piece by piece: the testnet runs it today
+ * and the mainnet launches with it (docs/MAINNET-PROTOCOLO.md and
+ * docs/QUANTIC-POOL-POSTCUANTICO.md in the node repository). "Classical part"
+ * says where an elliptic curve is still in the path and what it guards. No
+ * figure of quantum security bits or NIST level is given: the margin estimates
+ * are classical and rest on assumptions (docs/MARGEN-DE-SOLIDEZ.md).
+ */
+const cryptography: { piece: string; uses: ReactNode; rests: string; classical: string }[] = [
+  { piece: "Payment proof", uses: "A STARK built with Plonky3 over the KoalaBear field, checked with FRI. No trusted setup.", rests: "Hash functions", classical: "None" },
+  { piece: "Inside the proof", uses: "Poseidon2 for notes, nullifiers and the 32-level note tree", rests: "Hash functions", classical: "None" },
+  { piece: "Proof commitments", uses: "Keccak-256 for FRI's Merkle trees and the Fiat–Shamir transcript", rests: "Hash functions", classical: "None" },
+  { piece: "Spend authorization", uses: "Inside the proof: the spender shows it knows the key behind the note's owner, bound to the transaction id. No separate signature to forge.", rests: "Hash functions", classical: "None" },
+  { piece: "Double spending", uses: <>A keyed nullifier, <code>Poseidon2(nk, ρ)</code> with <code>nk</code> from the spending key: it marks a note spent without saying which one</>, rests: "Hash functions", classical: "None" },
+  { piece: "Payment shape", uses: "Two, four or eight notes in, padded with notes worth nothing, and two out; the fee is fixed by the shape", rests: "A consensus rule", classical: "None" },
+  { piece: "Note encryption", uses: "X-Wing (ML-KEM-768 + X25519), then ChaCha20-Poly1305, with a 512-byte memo inside", rests: "Lattices and elliptic curves: an attacker has to break both", classical: "X25519, a second lock beside ML-KEM" },
+  { piece: "Addresses", uses: <><code>ZQ…</code> is a BLAKE2b digest of the full <code>ZQKEY…</code> address, which carries the X-Wing key and a digest of the owner's keys</>, rests: "Hash functions", classical: "None" },
+  { piece: "Keys", uses: "24 recovery words (256 bits of entropy), then BLAKE2b with a domain for each key", rests: "Hash functions", classical: "None" },
+  { piece: "Wallet on disk", uses: "AES-256-GCM", rests: "A 256-bit symmetric cipher", classical: "None" },
+  { piece: "Checkpoints and releases", uses: "Ed25519 and ML-DSA-65 at once, and both halves must verify: two of three authority keys sign each checkpoint, and the release key signs every checksum list (OpenSSL 3.5 checks it)", rests: "Lattices and elliptic curves: a forger has to break both", classical: "Ed25519, required beside ML-DSA-65" },
+  { piece: "Node connections", uses: "iroh over QUIC: TLS with X25519MLKEM768, and the server's ML-DSA-65 signature bound to each connection", rests: "Lattices and elliptic curves", classical: "The iroh endpoint id (Ed25519), and n0's address lookup, which can negotiate classical TLS. Neither touches funds" },
+  { piece: "Proof of work", uses: <>RandomX (<code>rx/0</code>), mined with XMRig</>, rests: "Hash functions", classical: "None: a quantum computer could at most mine faster, not forge a block" },
+  { piece: "Tor mode (optional)", uses: "The node and the wallets reach the network only through Tor", rests: "Elliptic curves, as Tor is today", classical: "Tor's circuits. They hide your IP address, not your funds" },
+];
+
+const TechSection = ({ topic }: { topic?: string }) => {
+  const cryptoRef = useRef<HTMLElement>(null);
+  // #tech/cryptography opens Tech at the table.
+  useEffect(() => { if (topic === "cryptography") cryptoRef.current?.scrollIntoView?.({ block: "start" }); }, [topic]);
+  return <div className="space-y-14">
   <div className="tech-intro">
     <p className="text-xl leading-relaxed text-foreground">Zoka Quantic is a blockchain with zero-knowledge proofs and private payments by default. On Quantic Testnet v3 its private pool is post-quantum from end to end.</p>
     <p>Every payment carries a STARK proof that validates the spend while keeping its private details hidden. X-Wing combines classical and post-quantum encryption to seal each note for its recipient, and nodes and checkpoints sign with ML-DSA. This is the foundation of Zoka Quantic: privacy from end to end, with post-quantum protection built into the protocol.</p>
@@ -47,6 +78,36 @@ const TechSection = () => <div className="space-y-14">
     </details>)}</div>
   </section>
 
+  <section id="cryptography" ref={cryptoRef} aria-labelledby="crypto-title" className="scroll-mt-24">
+    <h3 id="crypto-title" className="section-heading">Cryptography, piece by piece.</h3>
+    <p className="mb-6">What protects each part of a payment, what it rests on, and where an elliptic curve is still in the path. The testnet runs all of it today, and the mainnet launches with it.</p>
+    <div className="mn-card">
+      <table className="mn-table crypto-table">
+        <caption className="sr-only">The cryptography of Zoka Quantic</caption>
+        <thead>
+          <tr>
+            <th scope="col">Piece</th>
+            <th scope="col">What Zoka Quantic uses</th>
+            <th scope="col">It rests on</th>
+            <th scope="col">Classical part</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cryptography.map((row) => (
+            <tr key={row.piece}>
+              <th scope="row">{row.piece}</th>
+              <td data-label="Uses">{row.uses}</td>
+              <td data-label="Rests on">{row.rests}</td>
+              <td data-label="Classical part">{row.classical}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p className="mt-5 text-sm">Hash functions and lattices are what no known quantum algorithm breaks quickly; Shor's algorithm breaks elliptic curves. Where a curve remains beside a lattice scheme, both must be broken. The proof's security margins are estimates under their stated assumptions, so we give no figure of quantum bits.</p>
+    <a href={`${NETWORK_REPO}/blob/main/docs/MAINNET-PROTOCOLO.md`} target="_blank" rel="noopener noreferrer" className="text-link mt-4">Every parameter, in the protocol document <ArrowUpRight size={14} aria-hidden="true" /></a>
+  </section>
+
   <section aria-labelledby="privacy-title">
     <h3 id="privacy-title" className="section-heading">Private payments. Verifiable rules.</h3>
     <div className="privacy-grid">
@@ -70,5 +131,6 @@ const TechSection = () => <div className="space-y-14">
     <div className="flex flex-wrap gap-6"><a className="text-link" href="#docs/roadmap">See the full roadmap →</a><a className="text-link" href="#docs/papers">Read the whitepaper & litepaper →</a><a className="text-link" href="#docs/zsilent">Try the testnet →</a></div>
   </section>
 </div>;
+};
 
 export default TechSection;

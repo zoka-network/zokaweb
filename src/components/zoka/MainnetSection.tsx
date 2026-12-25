@@ -20,7 +20,8 @@ import {
   RELEASE_VERIFICATION,
   papers,
 } from "./links";
-import { MAINNET_LIVE, MAINNET_NAME, MAINNET_TARGET, TESTNET_NAME } from "./network";
+import { MAINNET_LIVE, MAINNET_NAME, TESTNET_NAME } from "./network";
+import MainnetCountdown from "./MainnetCountdown";
 
 // The mainnet window (#mainnet): the parameters frozen in the released node
 // (docs/MAINNET-PROTOCOLO.md of the node repository), how it opens, the
@@ -94,12 +95,14 @@ const whitepaper = papers.find((paper) => paper.name === "Whitepaper")?.href ?? 
 
 const MainnetSection = () => (
   <div className="space-y-14">
-    <p className="section-notice">
-      <span className="status-dot" />
-      {MAINNET_LIVE
-        ? `${MAINNET_NAME} · Live. Block 1 and the opening time are in the release that carries them.`
-        : `${MAINNET_NAME} · ${MAINNET_TARGET}. The date is announced a week before.`}
-    </p>
+    {MAINNET_LIVE ? (
+      <p className="section-notice">
+        <span className="status-dot" />
+        {`${MAINNET_NAME} · Live. Block 1 and the opening time are in the release that carries them.`}
+      </p>
+    ) : (
+      <MainnetCountdown variant="panel" />
+    )}
 
     <div className="tech-intro">
       <p className="text-xl leading-relaxed text-foreground">
@@ -148,6 +151,7 @@ const MainnetSection = () => (
           </tbody>
         </table>
       </div>
+      <a className="text-link mt-5" href="#tech/cryptography">The cryptography, piece by piece →</a>
     </section>
 
     <section aria-labelledby="mn-opening">

@@ -226,8 +226,9 @@ describe("the home", () => {
       if (href.startsWith("#")) {
         const [section, topic] = href.slice(1).split("/");
         expect(sections, href).toContain(section);
-        // #docs/papers scrolls Docs to the papers; every other topic is a page.
-        if (topic && topic !== "papers") expect(docsGuideIds, href).toContain(topic);
+        // #docs/papers scrolls Docs to the papers and #tech/cryptography Tech to its table; every other topic is a page.
+        if (section === "tech" && topic) expect(topic, href).toBe("cryptography");
+        else if (topic && topic !== "papers") expect(docsGuideIds, href).toContain(topic);
       } else {
         expect(href).toMatch(/^(https:\/\/github\.com\/zoka-network\/zokanetwork\/blob\/main\/docs\/|\/ZOKA_Quantic_Whitepaper\.pdf$)/);
       }
@@ -237,9 +238,12 @@ describe("the home", () => {
     expect(dialog).toHaveTextContent("61c2afa5 67d79ad5 c43a89c5 82656f55 ffc888a5 4ac06ddc 8445dece 63ed5c99");
     // Only the quarter, and nothing waits for an outside review.
     const text = dialog.textContent ?? "";
-    expect(text).toMatch(/First quarter of 2027/);
+    expect(text).toMatch(/Coming soon · Q1 2027/);
     expect(text).not.toMatch(/February|Q4 2027/);
     expect(text).not.toMatch(/external review|audit/i);
+    // No countdown and no opening date until the date is announced.
+    expect(within(dialog).queryByRole("timer")).toBeNull();
+    expect(text).not.toMatch(/\bUTC\b|Opens /);
   });
 
   it("links the mainnet window from the hero, Download, Tech and the site map", () => {
