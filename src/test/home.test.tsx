@@ -169,7 +169,7 @@ describe("the home", () => {
     expect(within(card).getByRole("link", { name: "Download ZSilent" })).toHaveAttribute("href", WALLET_DOWNLOAD);
     expect(within(card).getByRole("link", { name: "Web wallet" })).toHaveAttribute("href", WEB_WALLET_URL);
     expect(within(card).getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "#docs");
-    expect(screen.getByRole("link", { name: "Download wallet" })).toHaveAttribute("href", WALLET_DOWNLOAD);
+    expect(screen.getByRole("link", { name: "Download ZSilent for Windows" })).toHaveAttribute("href", WALLET_DOWNLOAD);
   });
 
   it("maps the whole site in the footer, every link going somewhere real", () => {

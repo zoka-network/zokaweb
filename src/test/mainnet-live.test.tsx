@@ -51,9 +51,11 @@ describe("launch day (MAINNET_LIVE)", () => {
     expect(screen.getByText("Quantic Mainnet live")).toBeInTheDocument();
     expect(screen.queryByText("Mainnet coming soon")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /explore the network/i })).toHaveAttribute("href", MAINNET_EXPLORER_URL);
-    expect(screen.getByRole("link", { name: /download wallet/i }).getAttribute("href")).toMatch(
+    expect(screen.getByRole("link", { name: /download zsilent/i }).getAttribute("href")).toMatch(
       /\/zsilent-core\/releases\/tag\/mainnet-v/,
     );
+    expect(screen.getByRole("link", { name: /download zkapriv/i }).getAttribute("href")).toMatch(/\/zkapriv\/releases\/tag\/mainnet-v/);
+    expect(screen.getByRole("link", { name: /join the mining pool \(mainnet/i })).toHaveAttribute("href", "https://pool.zoka.network");
   });
 
   it("turns every At launch card of the mainnet window into a link", () => {
