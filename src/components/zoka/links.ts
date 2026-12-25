@@ -52,6 +52,8 @@ export const MAINNET_WALLET_RELEASE = `${WALLET_REPO}/releases/tag/mainnet-v${MA
 export const MAINNET_ZKAPRIV_RELEASE = `${MOBILE_REPO}/releases/tag/mainnet-v${MAINNET_ZKAPRIV_VERSION}`;
 // SHA-256 of the hybrid (Ed25519 + ML-DSA-65) release key, in groups of eight.
 export const RELEASE_KEY_FINGERPRINT = "61c2afa5 67d79ad5 c43a89c5 82656f55 ffc888a5 4ac06ddc 8445dece 63ed5c99";
+// SHA-256 of the SLH-DSA-SHA2-128s release key (the third signature, from 5.5.1 on), in groups of eight.
+export const RELEASE_SLH_DSA_FINGERPRINT = "cb389e36 689772db e7b817ec 2281fb96 604b7648 0fffab36 7205f711 4ac65bc7";
 
 export const papers = [
   { name: "Whitepaper", description: "The protocol, the mainnet's frozen parameters, cryptography, network architecture and security assumptions.", version: "3.0 · Mainnet parameters", href: "/ZOKA_Quantic_Whitepaper.pdf" },

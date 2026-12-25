@@ -25,6 +25,11 @@ describe("the cryptography table", () => {
     expect(row("Node connections")).toHaveTextContent(/X25519MLKEM768/);
     expect(row("Proof of work")).toHaveTextContent(/RandomX/);
     expect(row("Tor mode (optional)")).toHaveTextContent(/Elliptic curves/);
+    expect(row("Tor mode (optional)")).toHaveTextContent(/Both mainnet seeds have one from day one/);
+    expect(row("Release signatures, third lock")).toHaveTextContent(/SLH-DSA-SHA2-128s/);
+    expect(row("Release signatures, third lock")).toHaveTextContent(/Hash functions only/);
+    expect(row("Mining connection")).toHaveTextContent(/Stratum over TLS 1.3/);
+    expect(row("Websites and APIs")).toHaveTextContent(/ML-DSA-44/);
     // No figure of quantum bits or NIST level: the estimates are classical and rest on assumptions.
     const text = table.closest("section")!.textContent ?? "";
     expect(text).not.toMatch(/\d+[- ]bits? (of )?(post-)?quantum|NIST level|level [1-5]\b|category [1-5]/i);

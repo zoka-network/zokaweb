@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowUpRight, BookOpen, FileText } from "lucide-react";
-import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_REPO, FAUCET_URL, MINER_GUIDE, MINER_RELEASE, MOBILE_REPO, POOL_URL, NETWORK_REPO, NODE_VERSION, papers, RELEASE_KEY_FINGERPRINT, RELEASE_VERIFICATION, WALLET_RELEASE, WALLET_REPO, WEB_WALLET_REPO, WEB_WALLET_URL, ZKAPRIV_DOWNLOAD, ZKAPRIV_RELEASE, ZKAPRIV_VERSION, ZSILENT_VERSION } from "./links";
+import { EXCHANGE_GUIDE, EXPLORER_URL, FAUCET_REPO, FAUCET_URL, MINER_GUIDE, MINER_RELEASE, MOBILE_REPO, POOL_URL, NETWORK_REPO, NODE_VERSION, papers, RELEASE_KEY_FINGERPRINT, RELEASE_SLH_DSA_FINGERPRINT, RELEASE_VERIFICATION, WALLET_RELEASE, WALLET_REPO, WEB_WALLET_REPO, WEB_WALLET_URL, ZKAPRIV_DOWNLOAD, ZKAPRIV_RELEASE, ZKAPRIV_VERSION, ZSILENT_VERSION } from "./links";
 import Roadmap from "./Roadmap";
 import Tokenomics from "./Tokenomics";
 
@@ -187,6 +187,8 @@ const guides: { id: string; title: string; summary: string; body: ReactNode }[] 
       <p>Every release, from 5.1.0 and ZKAPriv 4.0.1 on, also publishes <code>SHA256SUMS.txt.sig</code>: a signature of the checksum list made with Zoka's release key, with Ed25519 and ML-DSA-65 at once. Both halves must verify, so forging it requires breaking both. The release key's fingerprint:</p>
       <Code>{RELEASE_KEY_FINGERPRINT}</Code>
       <p>OpenSSL 3.5 or later checks each half without any Zoka software; Git for Windows includes it. The <External href={RELEASE_VERIFICATION}>step-by-step guide</External> has the commands and the public keys. From 5.1.1 on, <code>zoka release verify SHA256SUMS.txt</code> also checks it, with the key compiled into the binary.</p>
+      <p>From 5.5.1 on, releases add <code>SHA256SUMS.txt.slh-dsa.sig</code>: a third signature with SLH-DSA-SHA2-128s, which rests on hash functions alone. OpenSSL 3.5 checks it with the same guide. The SLH-DSA key's fingerprint:</p>
+      <Code>{RELEASE_SLH_DSA_FINGERPRINT}</Code>
       <p>Windows binaries are not code-signed with Authenticode yet. A matching checksum and signature show that your file is the one the team published.</p>
     </>,
   },
