@@ -4,6 +4,9 @@
 .quantic-actions .quantic-cta { margin-top: 0; }
 .quantic-cta-primary { background: #fafafa; color: #0a0a0b; border-color: #fafafa; box-shadow: 0 10px 40px #ffffff1a; }
 .quantic-cta-primary:hover { background: #fff; border-color: #fff; color: #0a0a0b; box-shadow: 0 0 40px #ffffff30; }
+/* The three round links that take the white button's place: pool, desktop and phone. */
+.hero-badges { display: flex; align-items: center; gap: 14px; margin-right: 8px; }
+.hero-badges .ring-badge { --ring-badge-size: 72px; }
 .quantic-wallet-note { margin-top: 12px; color: #8b8b95; font-size: 10px; }
 .quantic-actions + .quantic-wallet-note { margin-top: 22px; }
 .quantic-wallet-note a { text-decoration: underline; text-underline-offset: 3px; }
@@ -111,6 +114,8 @@
 .roadmap-list li span { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; color: #e6b3d1; padding-top: 4px; }
 @media (max-width: 900px) {
   .quantic-actions { gap: 8px 22px; }
+  .hero-badges { gap: 12px; margin-right: 0; }
+  .hero-badges .ring-badge { --ring-badge-size: 64px; }
   .download-grid { grid-template-columns: 1fr; }
   .download-card { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
   .download-card h3 { margin-top: 12px; }
@@ -127,7 +132,9 @@
   .quantic-title { font-size: clamp(25px, 8.3vw, 50px); }
   .quantic-tagline { font-size: clamp(23px, 6.4vw, 36px); }
   .quantic-description { font-size: 13px; margin-top: 17px; }
-  .quantic-actions { margin-top: 25px; gap: 4px 20px; }
+  .quantic-actions { margin-top: 25px; gap: 16px 20px; }
+  .hero-badges { width: 100%; gap: 14px; }
+  .hero-badges .ring-badge { --ring-badge-size: 66px; }
   .quantic-explore { font-size: 11px; }
   .quantic-visual { width: min(100%, 345px); margin-top: 14px; }
   .quantic-status { font-size: 8px; letter-spacing: .04em; }

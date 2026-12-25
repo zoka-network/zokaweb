@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import HeroVideo from "./HeroVideo";
 import MainnetCountdown from "./MainnetCountdown";
 import ParticleFloor from "./ParticleFloor";
+import RingBadge from "./RingBadge";
 import { MAINNET_LIVE, TESTNET_LIVE } from "./network";
-import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_WALLET_RELEASE, WALLET_DOWNLOAD } from "./links";
+import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_POOL_URL, MAINNET_WALLET_RELEASE, MAINNET_ZKAPRIV_RELEASE, POOL_URL, WALLET_DOWNLOAD, ZKAPRIV_DOWNLOAD } from "./links";
 import { useReveal } from "./useReveal";
 import { useScrollProgress } from "./useScrollProgress";
 
@@ -41,21 +42,36 @@ const Hero = ({ active }: HeroProps) => {
           <p className="quantic-description">A private blockchain with post-quantum encryption.<br />Your keys. Your payments. Your business.</p>
           {!MAINNET_LIVE && <MainnetCountdown variant="hero" />}
           <div className="quantic-actions">
-            <a
-              href={MAINNET_LIVE ? MAINNET_WALLET_RELEASE : WALLET_DOWNLOAD}
-              className="quantic-cta quantic-cta-primary"
-              {...(MAINNET_LIVE ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              <span>Download wallet</span>
-              <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-            </a>
+            <div className="hero-badges">
+              <RingBadge
+                href={MAINNET_LIVE ? MAINNET_POOL_URL : POOL_URL}
+                label={`Join the mining pool (${MAINNET_LIVE ? "mainnet" : "testnet"}, opens in a new tab)`}
+                ring="MINING POOL • MINING POOL • "
+                icon="pool"
+                external
+              />
+              <RingBadge
+                href={MAINNET_LIVE ? MAINNET_WALLET_RELEASE : WALLET_DOWNLOAD}
+                label="Download ZSilent for Windows"
+                ring="ZSILENT • WINDOWS WALLET • "
+                icon="desktop"
+                external={MAINNET_LIVE}
+              />
+              <RingBadge
+                href={MAINNET_LIVE ? MAINNET_ZKAPRIV_RELEASE : ZKAPRIV_DOWNLOAD}
+                label="Download ZKAPriv for Android"
+                ring="ZKAPRIV • ANDROID WALLET • "
+                icon="phone"
+                external={MAINNET_LIVE}
+              />
+            </div>
             <a href={MAINNET_LIVE ? MAINNET_EXPLORER_URL : EXPLORER_URL} target="_blank" rel="noopener noreferrer" className="quantic-cta" aria-describedby="explorer-status">
               <span>Explore the network</span>
               <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </a>
           </div>
           <p className="quantic-wallet-note">
-            {MAINNET_LIVE ? "ZSilent for the mainnet" : "ZSilent"} · Windows · <a href="#download">All downloads</a>
+            Pool · ZSilent for Windows · ZKAPriv for Android · <a href="#download">All downloads</a>
           </p>
           <p className="quantic-wallet-note" id="explorer-status">ZokaScan: blocks, network charts and your own balance by view key.</p>
         </div>
