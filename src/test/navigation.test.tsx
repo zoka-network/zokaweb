@@ -83,6 +83,7 @@ describe("section navigation", () => {
       [/^Public API/, PUBLIC_API_URL, build],
       [/^Integration kit/, EXCHANGE_GUIDE, build],
       [/^Whitepaper/, "/ZOKA_Quantic_Whitepaper.pdf", build],
+      [/^Bug bounty/, "https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md", build],
       [/^Source code/, "https://github.com/zoka-network", build],
     ];
     for (const [name, href, where] of expected) {
