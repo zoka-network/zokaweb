@@ -1,4 +1,5 @@
 import {
+  BUG_BOUNTY,
   EXCHANGE_GUIDE,
   EXCHANGE_GUIDE_MAINNET,
   EXPLORER_URL,
@@ -131,6 +132,12 @@ export const ecosystemBuild: EcosystemLink[] = [
     where: `PDF · ${whitepaper.version.split(" · ")[0]}`,
     href: whitepaper.href,
     description: "The protocol, its cryptography and security assumptions.",
+  },
+  {
+    name: "Bug bounty",
+    where: "SECURITY.md · up to 50,000 ZOKA",
+    href: BUG_BOUNTY,
+    description: "Report a flaw privately; paid from the Community treasury wallet.",
   },
   {
     name: "Source code",
