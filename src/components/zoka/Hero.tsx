@@ -2,8 +2,9 @@ import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
 import HeroVideo from "./HeroVideo";
 import MainnetCountdown from "./MainnetCountdown";
 import ParticleFloor from "./ParticleFloor";
+import RingBadge from "./RingBadge";
 import { MAINNET_LIVE, TESTNET_LIVE } from "./network";
-import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_WALLET_RELEASE, WALLET_DOWNLOAD } from "./links";
+import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_WALLET_RELEASE, MAINNET_ZKAPRIV_RELEASE, WALLET_DOWNLOAD, ZKAPRIV_DOWNLOAD } from "./links";
 import { useReveal } from "./useReveal";
 import { useScrollProgress } from "./useScrollProgress";
 
@@ -54,9 +55,29 @@ const Hero = ({ active }: HeroProps) => {
               <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </a>
           </div>
-          <p className="quantic-wallet-note">
-            {MAINNET_LIVE ? "ZSilent for the mainnet" : "ZSilent"} · Windows · <a href="#download">All downloads</a>
-          </p>
+          <div className="hero-apps">
+            <RingBadge
+              href={MAINNET_LIVE ? MAINNET_WALLET_RELEASE : WALLET_DOWNLOAD}
+              label="Download ZSilent for Windows"
+              ring="ZSILENT • WINDOWS WALLET • "
+              icon="desktop"
+              motion="hover"
+              external={MAINNET_LIVE}
+            />
+            <RingBadge
+              href={MAINNET_LIVE ? MAINNET_ZKAPRIV_RELEASE : ZKAPRIV_DOWNLOAD}
+              label="Download ZKAPriv for Android"
+              ring="ZKAPRIV • ANDROID WALLET • "
+              icon="phone"
+              motion="hover"
+              external={MAINNET_LIVE}
+            />
+            <p className="quantic-wallet-note">
+              {MAINNET_LIVE ? "Wallets for the mainnet" : "Wallets"}: Windows and Android
+              <br />
+              <a href="#download">All downloads</a>
+            </p>
+          </div>
           <p className="quantic-wallet-note" id="explorer-status">ZokaScan: blocks, network charts and your own balance by view key.</p>
         </div>
         <div className="quantic-visual">

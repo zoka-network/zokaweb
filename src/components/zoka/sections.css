@@ -8,6 +8,10 @@
 .quantic-actions + .quantic-wallet-note { margin-top: 22px; }
 .quantic-wallet-note a { text-decoration: underline; text-underline-offset: 3px; }
 .quantic-wallet-note a:hover { color: #fff; }
+/* The two wallets under the buttons: round links that turn only under the pointer. */
+.hero-apps { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+.hero-apps .ring-badge { --ring-badge-size: 60px; }
+.hero-apps .quantic-wallet-note { margin: 0 0 0 8px; line-height: 1.8; }
 .quantic-status { flex-wrap: wrap; line-height: 1.7; }
 .quantic-video { position: relative; z-index: 1; width: 100%; }
 /* Screen blending drops the video's black, so the glass halo shows behind it. */
@@ -128,6 +132,8 @@
   .quantic-tagline { font-size: clamp(23px, 6.4vw, 36px); }
   .quantic-description { font-size: 13px; margin-top: 17px; }
   .quantic-actions { margin-top: 25px; gap: 4px 20px; }
+  .hero-apps { margin-top: 18px; }
+  .hero-apps .ring-badge { --ring-badge-size: 56px; }
   .quantic-explore { font-size: 11px; }
   .quantic-visual { width: min(100%, 345px); margin-top: 14px; }
   .quantic-status { font-size: 8px; letter-spacing: .04em; }
