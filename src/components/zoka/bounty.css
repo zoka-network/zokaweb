@@ -1,0 +1,94 @@
+/* The bug bounty window (#bounty): the glass of the mainnet window, pills for
+   the actions, pink for the amounts only. */
+
+.bounty-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+.bounty-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 28px; border-radius: 999px; border: 1px solid #fafafa; background: #fafafa; color: #0a0a0b; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; box-shadow: 0 10px 40px #ffffff1a; transition: box-shadow .25s, background .25s; cursor: pointer; }
+.bounty-submit:hover { background: #fff; box-shadow: 0 0 40px #ffffff30; }
+.bounty-submit:disabled { cursor: progress; background: #d4d4d8; border-color: #d4d4d8; box-shadow: none; }
+.bounty-submit:focus-visible, .bounty-button:focus-visible { outline: 2px solid #f2abd0; outline-offset: 3px; }
+
+.bounty-table .bounty-amount { color: #f2abd0; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mn-table.bounty-table tbody th { width: 15%; }
+.mn-table.bounty-table td.bounty-amount { width: 17%; }
+.mn-table.bounty-table td:last-child { width: 68%; color: #a1a1a8; }
+
+.bounty-list { display: grid; gap: 12px; font-size: 14px; line-height: 1.75; }
+.bounty-list li { position: relative; padding-left: 22px; }
+.bounty-list li::before { content: ""; position: absolute; left: 2px; top: .78em; width: 6px; height: 6px; border-radius: 50%; border: 1px solid #f2abd0aa; }
+.bounty-steps li { font-size: 14px; line-height: 1.75; }
+
+.bounty-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.bounty-panel { padding: 22px 24px 24px; border-radius: 24px; border: 1px solid #ffffff2a; background: linear-gradient(160deg, #ffffff0f, #ffffff02 50%, #ffffff06), #0b0b0d; box-shadow: inset 0 1px 0 #ffffff1c; }
+.bounty-panel .card-label { margin-bottom: 16px; }
+.bounty-panel-quiet { border-color: #ffffff1a; background: linear-gradient(160deg, #ffffff08, #ffffff01), #0a0a0c; }
+.bounty-panel-host { margin-bottom: 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #ececef; overflow-wrap: anywhere; }
+.bounty-empty p:first-child { color: #ececef; font-size: 17px; font-weight: 300; margin-bottom: 8px; }
+
+.bounty-hint { font-size: 12px; line-height: 1.6; color: #8b8b92; }
+.bounty-error { font-size: 12px; line-height: 1.6; color: #ffb4cf; }
+
+/* The form */
+.bounty-card { display: grid; gap: 22px; padding: 28px 30px 30px; border-radius: 28px; border: 1px solid #ffffff2e; background: linear-gradient(160deg, #ffffff10, #ffffff03 45%, #ffffff08), #0b0b0d; box-shadow: inset 0 1px 0 #ffffff1f, 0 30px 80px #00000066; }
+.bounty-lock { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; border: 1px solid #f2abd033; background: #f2abd008; font-size: 13px; line-height: 1.7; color: #d6cbd6; }
+.bounty-lock svg { flex-shrink: 0; margin-top: 3px; color: #f2abd0; }
+.bounty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+.bounty-field { display: grid; gap: 8px; align-content: start; }
+.bounty-field label, .bounty-credit legend { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #a1a1a8; }
+.bounty-field input, .bounty-field select, .bounty-field textarea, .bounty-fallback textarea {
+  width: 100%; padding: 13px 16px; border-radius: 14px; border: 1px solid #ffffff24; background: #ffffff06; color: #f4f4f5;
+  font-size: 14px; line-height: 1.6; font-weight: 300; transition: border-color .2s, background .2s;
+}
+.bounty-field select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #a1a1a8 50%), linear-gradient(135deg, #a1a1a8 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 40px; }
+.bounty-field select option { background: #111114; color: #f4f4f5; }
+.bounty-field textarea, .bounty-fallback textarea { resize: vertical; min-height: 96px; }
+.bounty-field input::placeholder, .bounty-field textarea::placeholder { color: #5f5f66; }
+.bounty-field input:focus, .bounty-field select:focus, .bounty-field textarea:focus { outline: none; border-color: #f2abd0aa; background: #f2abd006; }
+.bounty-field [aria-invalid="true"] { border-color: #ff8fb8aa; }
+.bounty-field input:disabled, .bounty-field select:disabled, .bounty-field textarea:disabled { opacity: .55; }
+.bounty-credit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 0; border: 0; }
+.bounty-credit legend { margin-bottom: 12px; }
+.bounty-credit > label { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; color: #d4d4d8; cursor: pointer; }
+.bounty-credit .bounty-field { flex: 1 1 260px; }
+.bounty-checks { display: grid; gap: 10px; }
+.bounty-checks label { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.6; color: #d4d4d8; cursor: pointer; }
+.bounty-checks input, .bounty-credit input[type="radio"] { width: 16px; height: 16px; margin-top: 3px; accent-color: #f2abd0; flex-shrink: 0; }
+.bounty-submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.bounty-submit-row .bounty-hint { flex: 1 1 260px; }
+.bounty-fallback { display: grid; gap: 14px; padding: 20px; border-radius: 20px; border: 1px solid #ff8fb855; background: #ff8fb80a; font-size: 13px; line-height: 1.7; }
+.bounty-fallback textarea { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #c7c7cc; }
+.bounty-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bounty-button { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 999px; border: 1px solid #ffffff38; background: linear-gradient(180deg, #ffffff12, #ffffff03); box-shadow: inset 0 1px 0 #ffffff1f; font-size: 12px; color: #ececef; cursor: pointer; transition: border-color .2s; }
+.bounty-button:hover { border-color: #f2abd0aa; }
+.bounty-button-quiet { background: transparent; box-shadow: none; color: #a1a1a8; }
+.bounty-key { display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid #ffffff14; font-size: 13px; line-height: 1.7; }
+.bounty-key code, .bounty-summary code { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #ececef; overflow-wrap: anywhere; }
+
+/* Sent */
+.bounty-done { justify-items: start; }
+.bounty-done-mark { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #f2abd088; color: #f2abd0; background: #f2abd00d; }
+.bounty-done-id { font-family: 'JetBrains Mono', monospace; font-size: clamp(26px, 4vw, 38px); letter-spacing: .06em; color: #f2abd0; font-weight: 500; }
+.bounty-done p { font-size: 14px; line-height: 1.75; max-width: 680px; }
+.bounty-summary { display: grid; gap: 0; width: 100%; border-top: 1px solid #ffffff14; }
+.bounty-summary div { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; padding: 11px 0; border-bottom: 1px solid #ffffff14; font-size: 13px; }
+.bounty-summary dt { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #77777e; padding-top: 3px; }
+.bounty-summary dd { color: #e4e4e7; overflow-wrap: anywhere; }
+
+/* Questions */
+.bounty-faq { border-top: 1px solid #ffffff14; }
+.bounty-faq details { border-bottom: 1px solid #ffffff14; }
+.bounty-faq summary { display: flex; justify-content: space-between; gap: 18px; padding: 18px 2px; font-size: 16px; font-weight: 300; color: #ececef; cursor: pointer; list-style: none; }
+.bounty-faq summary::-webkit-details-marker { display: none; }
+.bounty-faq summary::after { content: "+"; font-family: 'JetBrains Mono', monospace; color: #f2abd0; transition: transform .2s; }
+.bounty-faq details[open] summary::after { transform: rotate(45deg); }
+.bounty-faq p { padding: 0 2px 20px; font-size: 14px; line-height: 1.8; max-width: 820px; }
+
+@media (max-width: 900px) {
+  .bounty-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .bounty-card { padding: 20px 16px 22px; border-radius: 22px; }
+  .bounty-grid { grid-template-columns: minmax(0, 1fr); }
+  .bounty-summary div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .mn-table.bounty-table tbody th, .mn-table.bounty-table td.bounty-amount, .mn-table.bounty-table td:last-child { width: auto; }
+  .bounty-submit { width: 100%; }
+}

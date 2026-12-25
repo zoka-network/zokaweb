@@ -8,7 +8,7 @@ vi.mock("@/components/zoka/HeroVideo", () => ({ default: () => null }));
 beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(cleanup);
 
-const sections = ["about", "tech", "mainnet", "download", "explorer", "docs", "github"];
+const sections = ["about", "tech", "mainnet", "download", "explorer", "docs", "github", "bounty"];
 
 /** Opens Docs on one of its pages, as a link to #docs/<id> does. */
 const openDocs = (id: string) => {

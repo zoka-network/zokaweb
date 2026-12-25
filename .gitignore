@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Bug bounty Worker run locally
+workers/bounty/.correo-local
+workers/bounty/.wrangler

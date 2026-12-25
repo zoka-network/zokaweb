@@ -7,7 +7,7 @@ import TechStory from "@/components/zoka/TechStory";
 import ClosingCard from "@/components/zoka/ClosingCard";
 import "@/components/zoka/home.css";
 
-const sections: SectionKey[] = ["about", "tech", "mainnet", "download", "explorer", "docs", "github"];
+const sections: SectionKey[] = ["about", "tech", "mainnet", "download", "explorer", "docs", "github", "bounty"];
 const readLocation = () => {
   const [section, topic] = window.location.hash.slice(1).split("/");
   return { section: sections.includes(section as SectionKey) ? section as SectionKey : null, topic };
