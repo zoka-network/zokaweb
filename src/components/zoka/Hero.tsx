@@ -4,7 +4,7 @@ import MainnetCountdown from "./MainnetCountdown";
 import ParticleFloor from "./ParticleFloor";
 import RingBadge from "./RingBadge";
 import { MAINNET_LIVE, TESTNET_LIVE } from "./network";
-import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_POOL_URL, MAINNET_WALLET_RELEASE, MAINNET_ZKAPRIV_RELEASE, POOL_URL, WALLET_DOWNLOAD, ZKAPRIV_DOWNLOAD } from "./links";
+import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_WALLET_RELEASE, MAINNET_ZKAPRIV_RELEASE, WALLET_DOWNLOAD, ZKAPRIV_DOWNLOAD } from "./links";
 import { useReveal } from "./useReveal";
 import { useScrollProgress } from "./useScrollProgress";
 
@@ -44,13 +44,6 @@ const Hero = ({ active }: HeroProps) => {
           <div className="quantic-actions">
             <div className="hero-badges">
               <RingBadge
-                href={MAINNET_LIVE ? MAINNET_POOL_URL : POOL_URL}
-                label={`Join the mining pool (${MAINNET_LIVE ? "mainnet" : "testnet"}, opens in a new tab)`}
-                ring="MINING POOL • MINING POOL • "
-                icon="pool"
-                external
-              />
-              <RingBadge
                 href={MAINNET_LIVE ? MAINNET_WALLET_RELEASE : WALLET_DOWNLOAD}
                 label="Download ZSilent for Windows"
                 ring="ZSILENT • WINDOWS WALLET • "
@@ -71,7 +64,7 @@ const Hero = ({ active }: HeroProps) => {
             </a>
           </div>
           <p className="quantic-wallet-note">
-            Pool · ZSilent for Windows · ZKAPriv for Android · <a href="#download">All downloads</a>
+            ZSilent for Windows · ZKAPriv for Android · <a href="#download">All downloads</a>
           </p>
           <p className="quantic-wallet-note" id="explorer-status">ZokaScan: blocks, network charts and your own balance by view key.</p>
         </div>
