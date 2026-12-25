@@ -5,6 +5,7 @@ import SectionOverlay from "@/components/zoka/SectionOverlay";
 import SiteFooter from "@/components/zoka/SiteFooter";
 import TechStory from "@/components/zoka/TechStory";
 import ClosingCard from "@/components/zoka/ClosingCard";
+import PoolFab from "@/components/zoka/PoolFab";
 import "@/components/zoka/home.css";
 
 const sections: SectionKey[] = ["about", "tech", "mainnet", "download", "explorer", "docs", "github", "bounty"];
@@ -40,6 +41,7 @@ const Index = () => {
       <TechStory />
       <ClosingCard />
       <SiteFooter onSelect={select} />
+      <PoolFab />
       <SectionOverlay active={route.section} topic={route.topic} onClose={() => select(null)} />
     </main>
   );

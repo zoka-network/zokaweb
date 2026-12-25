@@ -1,0 +1,68 @@
+/* The floating mining pool button (PoolFab): fixed bottom right, under the
+   header, the menus and the section windows. Black glass, thin grey rings,
+   white monospace text that turns, pink pickaxes that stay still. */
+.pool-fab {
+  position: fixed;
+  right: 25px;
+  bottom: max(25px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 80px;
+  height: 80px;
+  display: block;
+  border-radius: 50%;
+  background: #000000b3;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 32px #00000099, inset 0 1px 0 #ffffff12;
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pool-fab svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.pool-fab-edge, .pool-fab-inner { fill: none; vector-effect: non-scaling-stroke; }
+.pool-fab-edge { stroke: #3f3f46; stroke-width: 1; }
+.pool-fab-inner { stroke: #2f2f36; stroke-width: 1; }
+
+.pool-fab-text {
+  fill: #f4f4f5;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.2px;
+  font-weight: 500;
+}
+
+/* Two nested turns: the outer one always runs (12 s a turn); the inner one
+   only on hover or focus, adding speed without a jump in the angle. */
+.pool-fab-ring, .pool-fab-ring-boost { transform-box: view-box; transform-origin: 50px 50px; }
+.pool-fab-ring { animation: pool-fab-spin 12s linear infinite; }
+.pool-fab-ring-boost { animation: pool-fab-spin 18s linear infinite; animation-play-state: paused; }
+
+.pool-fab-icon { stroke: #f2abd0; }
+.pool-fab-glow { stroke: #f2abd0; animation: pool-fab-breathe 3.6s ease-in-out infinite; }
+.pool-fab-glow-boost { opacity: .75; transition: opacity .45s ease; }
+
+.pool-fab:hover, .pool-fab:focus-visible {
+  transform: scale(1.08);
+  box-shadow: 0 12px 32px #00000099, 0 0 26px #f2abd033, inset 0 1px 0 #ffffff17;
+}
+.pool-fab:hover .pool-fab-ring-boost, .pool-fab:focus-visible .pool-fab-ring-boost { animation-play-state: running; }
+.pool-fab:hover .pool-fab-glow-boost, .pool-fab:focus-visible .pool-fab-glow-boost { opacity: 1; }
+.pool-fab:hover .pool-fab-edge, .pool-fab:focus-visible .pool-fab-edge { stroke: #52525b; }
+.pool-fab:active { transform: scale(.94); transition-duration: .12s; }
+.pool-fab:focus-visible { outline: 2px solid #f2abd0; outline-offset: 4px; }
+
+@keyframes pool-fab-spin { to { transform: rotate(360deg); } }
+@keyframes pool-fab-breathe {
+  0%, 100% { opacity: .28; }
+  50% { opacity: .85; }
+}
+
+@media (max-width: 639px) {
+  .pool-fab { width: 65px; height: 65px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool-fab-ring, .pool-fab-ring-boost, .pool-fab-glow { animation: none; }
+  .pool-fab-glow { opacity: .55; }
+  .pool-fab { transition: box-shadow .2s ease; }
+  .pool-fab:hover, .pool-fab:focus-visible, .pool-fab:active { transform: none; }
+}
