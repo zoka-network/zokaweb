@@ -1,8 +1,15 @@
 # no-transform: Cloudflare leaves the pages as the site sent them, so it adds
 # no script of its own (Web Analytics) to them. The built files in /assets/
 # drop it, so Cloudflare still compresses them.
+# The site is never shown inside another page (clickjacking), loads no
+# plugins, and is only reached over HTTPS. Scripts and styles are left to
+# the defaults: this policy only adds what cannot break the page.
 /*
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
 /assets/*
   ! Cache-Control
