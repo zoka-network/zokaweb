@@ -106,6 +106,7 @@ export const payoutRules: string[] = [
   "Issues found on the testnet count when the same code runs on the mainnet.",
   `In the first year after the mainnet launch the program pays at most ${YEARLY_CAP} ZOKA in total, 20% of the Community wallet's ${COMMUNITY_WALLET}.`,
   "We pay once the fix has shipped, to a mainnet ZQ… address that you give us, and never before the mainnet is live.",
+  "For reports received from 27 December 2026 on, a reward above 3,000 ZOKA is paid in three equal parts: the first when it would be paid in full, the other two one and two months later.",
   "The team and people paid to work on Zoka are not eligible.",
   "Breaking the rules for testing, using an issue against other people's funds or publishing it before the fix rules out the reward.",
 ];
