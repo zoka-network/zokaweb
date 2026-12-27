@@ -10,6 +10,11 @@ export const SECURITY_POLICY = `${NETWORK_REPO}/blob/main/SECURITY.md`;
 export const REVIEW_SCOPE = `${NETWORK_REPO}/blob/main/docs/EXTERNAL-REVIEW.md`;
 export const CONTACT = "zokanetwork@proton.me";
 
+/** Flip to false to reopen the report form on zoka.network. */
+export const BOUNTY_PAUSED = true;
+export const BOUNTY_PAUSED_NOTICE =
+  "New submissions are temporarily paused (27 December 2026) while we review existing reports and prepare release 5.6.0. Reports already received are still being triaged under the rules below.";
+
 /** The project's OpenPGP key (zokanetwork@proton.me), as Proton publishes it. */
 export const KEY_FINGERPRINT = "C60B 9C20 9671 39CC 2BE8  2242 77E9 A24E 8444 9877";
 /** The encryption subkey reports are sealed to; the Worker checks it. */

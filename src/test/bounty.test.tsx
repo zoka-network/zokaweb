@@ -39,8 +39,8 @@ describe("bug bounty section", () => {
       "href",
       "https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md",
     );
-    expect(within(dialog).getByRole("button", { name: /encrypt and send the report/i })).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(KEY_FINGERPRINT.replace(/\s+/g, " "));
+    expect(within(dialog).getAllByText(/temporarily paused/i).length).toBeGreaterThan(0);
+    expect(within(dialog).queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(/February|not audited/i);
   });
 

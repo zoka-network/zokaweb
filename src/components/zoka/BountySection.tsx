@@ -2,6 +2,8 @@ import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import BountyForm from "./bounty/BountyForm";
 import {
+  BOUNTY_PAUSED,
+  BOUNTY_PAUSED_NOTICE,
   CONTACT,
   DISCLOSURE_DAYS,
   FIRST_REPLY,
@@ -62,9 +64,16 @@ const BountySection = ({ topic }: { topic?: string }) => {
       </ul>
 
       <div className="bounty-cta">
-        <a className="bounty-submit" href="#bounty/report">Report a vulnerability</a>
+        <a className="bounty-submit" href="#bounty/report">{BOUNTY_PAUSED ? "Submissions paused" : "Report a vulnerability"}</a>
         <External href={SECURITY_POLICY}>The same rules on GitHub</External>
       </div>
+
+      {BOUNTY_PAUSED && (
+        <div className="section-notice" role="status" aria-live="polite">
+          <ShieldCheck size={16} aria-hidden="true" className="shrink-0 text-[#f2abd0]" />
+          <span>{BOUNTY_PAUSED_NOTICE}</span>
+        </div>
+      )}
 
       <section aria-labelledby="bounty-how">
         <h3 id="bounty-how" className="section-heading">How it works.</h3>
@@ -202,11 +211,20 @@ const BountySection = ({ topic }: { topic?: string }) => {
 
       <section id="report" ref={formRef} aria-labelledby="bounty-report" className="scroll-mt-24">
         <h3 id="bounty-report" className="section-heading">Report a vulnerability.</h3>
-        <p className="mb-6">
-          One report per issue. Write what is affected, how to reproduce it and what an attacker gains; a test or a short
-          program is best. You can also write to {CONTACT} directly.
-        </p>
-        <BountyForm />
+        {BOUNTY_PAUSED ? (
+          <div className="bounty-panel bounty-empty" role="status">
+            <p>Submissions are temporarily paused.</p>
+            <p className="bounty-hint">{BOUNTY_PAUSED_NOTICE}</p>
+          </div>
+        ) : (
+          <>
+            <p className="mb-6">
+              One report per issue. Write what is affected, how to reproduce it and what an attacker gains; a test or a short
+              program is best. You can also write to {CONTACT} directly.
+            </p>
+            <BountyForm />
+          </>
+        )}
       </section>
 
       <section aria-labelledby="bounty-faq">
