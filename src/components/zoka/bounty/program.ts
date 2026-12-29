@@ -271,6 +271,22 @@ export function season2Headline(season: SeasonConfig = shownSeason()): string {
   return season.capZoka ? `UP TO ${seasonAmount("Critical", season).amount} ZOKA` : "SEASON 2";
 }
 
+/**
+ * The Ecosystem menu's line for the bug bounty: `today` (the line it has
+ * now) until Season 2 is open; while it is open, or in a preview, the
+ * season's Critical amount, and no figure while the cap is not set.
+ */
+export function bountyMenuLine(
+  today: string,
+  season: SeasonConfig = shownSeason(),
+  now = Date.now(),
+  paused = BOUNTY_PAUSED,
+  preview = bountyPreview(),
+): string {
+  if (!preview && !seasonOpen(season, now, paused)) return today;
+  return season.capZoka ? `Up to ${seasonAmount("Critical", season).amount} ZOKA · report form` : "Season 2 · report form";
+}
+
 const blocks = (height: number) => height.toLocaleString("en-US");
 
 /** Addresses given after this mainnet block are refused, and the reward is forfeited. */

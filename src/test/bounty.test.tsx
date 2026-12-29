@@ -19,6 +19,7 @@ import {
   rewards,
   season2RewardRules,
   season2Rules,
+  bountyMenuLine,
   seasonAmount,
   seasonOpen,
   seasonRewards,
@@ -80,6 +81,7 @@ describe("bug bounty section", () => {
     const item = within(build).getByRole("link", { name: /^Bug bounty/ });
     expect(item).toHaveAttribute("href", "#bounty");
     expect(item).not.toHaveAttribute("target");
+    expect(item).toHaveTextContent("Up to 50,000 ZOKA · report form");
     fireEvent.keyDown(document, { key: "Escape" });
 
     const footer = screen.getByRole("navigation", { name: "Site map" });
@@ -155,6 +157,23 @@ describe("the season's amounts", () => {
     // Above Critical: none does.
     expect(table("60,000")).toEqual([["Critical", "50,000", false], ["High", "15,000", false], ["Medium", "3,000", false], ["Low", "500", false]]);
     expect(seasonAmount("Critical", withCap("50,000"))).toEqual({ amount: "50,000", capped: false });
+  });
+
+  it("reach the Ecosystem menu only while Season 2 is open, with no figure before the cap is set", () => {
+    const today = "Up to 50,000 ZOKA · report form";
+    const opens = Date.UTC(2027, 0, 20, 16, 0, 0);
+    const open = { ...SEASON, opensAt: new Date(opens).toISOString() };
+    // The committed config, paused, not yet open and closed: today's line, unchanged.
+    expect(bountyMenuLine(today)).toBe(today);
+    expect(bountyMenuLine(today, open, opens + 1, true, false)).toBe(today);
+    expect(bountyMenuLine(today, open, opens - 1, false, false)).toBe(today);
+    expect(bountyMenuLine(today, open, opens + 29 * 86_400_000, false, false)).toBe(today);
+    // Open: the season's Critical amount, or no figure while the cap is not set.
+    expect(bountyMenuLine(today, open, opens + 1, false, false)).toBe("Season 2 · report form");
+    expect(bountyMenuLine(today, { ...open, capZoka: "17,250" }, opens + 1, false, false)).toBe("Up to 17,250 ZOKA · report form");
+    expect(bountyMenuLine(today, { ...open, capZoka: "60,000" }, opens + 1, false, false)).toBe("Up to 50,000 ZOKA · report form");
+    // A preview shows the Season 2 line whatever the dates.
+    expect(bountyMenuLine(today, SEASON, opens - 1, true, true)).toBe("Season 2 · report form");
   });
 
   it("take a cap from a preview build only, never from the committed config", () => {
@@ -260,6 +279,23 @@ describe("the Season 2 page", () => {
       const table = within(dialog).getByRole("table", { name: /bug bounty rewards/i });
       expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/^Critical17,250 ZOKA, the season's cap/);
       expect(SEASON.capZoka).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("gives the season's amount in the Ecosystem menu of a preview build", async () => {
+    vi.stubGlobal("fetch", signedOut);
+    vi.stubEnv("VITE_BOUNTY_PREVIEW", "1");
+    vi.stubEnv("VITE_BOUNTY_PREVIEW_CAP", "17,250");
+    try {
+      render(<Index />);
+      fireEvent.click(screen.getAllByRole("button", { name: /ecosystem/i })[0]);
+      const menu = await screen.findByRole("navigation", { name: /ecosystem/i });
+      const item = within(menu).getByRole("link", { name: /^Bug bounty/ });
+      expect(item).toHaveTextContent("Up to 17,250 ZOKA · report form");
+      expect(item).not.toHaveTextContent("50,000");
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();

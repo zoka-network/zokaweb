@@ -19,6 +19,7 @@ import {
   papers,
 } from "./links";
 import { MAINNET_LIVE } from "./network";
+import { bountyMenuLine } from "./bounty/program";
 
 // Everything Zoka runs on its own addresses, in one place: the Ecosystem menu
 // and the footer read from here, so a new site is added once. Until the
@@ -134,7 +135,11 @@ export const ecosystemBuild: EcosystemLink[] = [
   },
   {
     name: "Bug bounty",
-    where: "Up to 50,000 ZOKA · report form",
+    // This line until Season 2 is open; then the season's own amount, read
+    // each time the menu renders (bounty/program.ts).
+    get where() {
+      return bountyMenuLine("Up to 50,000 ZOKA · report form");
+    },
     href: "#bounty",
     description: "Report a flaw privately; paid from the Community treasury wallet.",
   },
