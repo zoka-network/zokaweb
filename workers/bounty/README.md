@@ -33,7 +33,15 @@ que el formulario no necesita CORS.
 La página muestra la Season 2 recién cuando `BOUNTY_PAUSED` es `false` en
 `src/components/zoka/bounty/program.ts`; hasta entonces es la página
 pausada de siempre. Para mirarla antes: `VITE_BOUNTY_PREVIEW=1` al armar, o
-`?preview=season2` con `npm run dev`.
+`?preview=season2` con `npm run dev`. Una vista previa armada puede mostrar
+un tope con `VITE_BOUNTY_PREVIEW_CAP` (por ejemplo `17,250`) sin tocar el
+`capZoka` de `program.ts`.
+
+Ningún premio pasa el tope de la season, Critical incluido. Con `capZoka`
+puesto, el recuadro de Critical y la tabla muestran el tope donde es menor
+que el monto del programa («17,250 ZOKA, the season's cap»); mientras
+`capZoka` es `null`, el recuadro dice «within the season's cap» y la tabla
+muestra los montos del programa.
 
 ## Rutas
 
@@ -124,11 +132,16 @@ En la computadora (Node 23.6 o más nuevo), con un GitHub falso:
 ```powershell
 $env:BOUNTY_FAKE_GITHUB = "1"; $env:BOUNTY_DEMO = "1"
 node workers/bounty/local.mjs            # en otra ventana: queda escuchando en 127.0.0.1:8788
-$env:VITE_BOUNTY_PREVIEW = "1"; npx vite build
-$env:BOUNTY_PROXY = "http://127.0.0.1:8788"; npx vite preview
+$env:VITE_BOUNTY_PREVIEW = "1"; $env:VITE_BOUNTY_PREVIEW_CAP = "17,250"
+npx vite build --outDir "$env:TEMP\zokaweb-vista-previa" --emptyOutDir
+$env:BOUNTY_PROXY = "http://127.0.0.1:8788"; npx vite preview --outDir "$env:TEMP\zokaweb-vista-previa"
 ```
 
-y abrir `http://localhost:4173/#bounty/report`. `local.mjs` corre el mismo
+y abrir `http://localhost:4173/#bounty/report`. La vista previa se arma
+fuera de `dist/` para que nunca se suba a Pages por error; antes de armar
+el sitio de verdad en esa misma ventana, borrar las dos variables
+(`Remove-Item Env:VITE_BOUNTY_PREVIEW, Env:VITE_BOUNTY_PREVIEW_CAP`) o
+usar otra ventana. `local.mjs` corre el mismo
 `handler.ts` con los valores de `wrangler.toml`, la base en memoria y la
 season abierta desde que arranca; `BOUNTY_FAKE_GITHUB=1` hace que «Sign in
 with GitHub» vuelva enseguida como `BOUNTY_FAKE_LOGIN` (por omisión
@@ -178,7 +191,8 @@ Nada de esto está hecho: cada paso pide el OK del día.
      (`node -e "console.log(Date.parse('2027-01-20T16:00:00Z'))"`); cuatro
      semanas entre una y otra.
    - `program.ts`: `SEASON.opensAt`, `closesAt` (o `null`: cuatro semanas),
-     `tag`, `capZoka`, la lista `knownIssues` y `BOUNTY_PAUSED = false`.
+     `tag`, `capZoka` (escrito como en la tabla: `"17,250"`), la lista
+     `knownIssues` y `BOUNTY_PAUSED = false`.
 7. **`MAINNET_STATUS_URL`** queda vacía hasta que la mainnet esté en marcha
    (antes, `api.zoka.network` puede ser la del ensayo y su altura no
    sirve). Ese día: `https://api.zoka.network/status` y volver a desplegar.
