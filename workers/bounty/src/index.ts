@@ -1,40 +1,30 @@
 // The bug bounty Worker (zoka.network/api/bounty/*). See ../README.md
-// before deploying: it needs a KV namespace and the BOUNTY_SECRET secret.
+// before deploying: it needs the D1 database, the KV namespace, the GitHub
+// OAuth App and the secrets. Without all of them it answers 503.
 
 import { EmailMessage } from "cloudflare:email";
 import { handle } from "./handler.ts";
+import { readConfig, type Env } from "./env.ts";
 
-interface Env {
-  BOUNTY: {
-    get(key: string): Promise<string | null>;
-    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-  };
+interface Bindings extends Env {
   MAIL: { send(message: EmailMessage): Promise<void> };
-  BOUNTY_SECRET: string;
-  FROM: string;
-  TO: string;
-  DIFFICULTY: string;
-  MAX_BYTES: string;
-  PER_IP_HOUR: string;
-  DAILY_CAP: string;
-  RECIPIENT_KEY_IDS: string;
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    if (!env.BOUNTY_SECRET) return new Response("not configured", { status: 503 });
-    return handle(request, {
-      secret: env.BOUNTY_SECRET,
-      difficulty: Number(env.DIFFICULTY),
-      maxBytes: Number(env.MAX_BYTES),
-      perIpHour: Number(env.PER_IP_HOUR),
-      dailyCap: Number(env.DAILY_CAP),
-      keyIds: env.RECIPIENT_KEY_IDS.split(",").map((id) => id.trim()),
-      from: env.FROM,
-      to: env.TO,
-      kv: env.BOUNTY,
-      send: (raw) => env.MAIL.send(new EmailMessage(env.FROM, env.TO, raw)),
+  async fetch(request: Request, env: Bindings): Promise<Response> {
+    const read = readConfig(env, {
+      send: (raw) => env.MAIL.send(new EmailMessage(env.FROM ?? "", env.TO ?? "", raw)),
+      fetch: (input, init) => fetch(input, init),
       now: () => Date.now(),
     });
+    if ("missing" in read) {
+      // Only the names, in the Worker's own log; the answer says nothing.
+      console.error(`zoka-bounty is not configured: ${read.missing.join(", ")}`);
+      return new Response(JSON.stringify({ error: "not configured" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+    return handle(request, read.config);
   },
 };

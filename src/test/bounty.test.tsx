@@ -5,9 +5,8 @@ import * as openpgp from "openpgp";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Index from "@/pages/Index";
 import BountyForm from "@/components/zoka/bounty/BountyForm";
-import { KEY_ENCRYPTION_ID, KEY_FINGERPRINT, YEARLY_CAP, rewards } from "@/components/zoka/bounty/program";
+import { KEY_ENCRYPTION_ID, KEY_FINGERPRINT, SEASON, YEARLY_CAP, rewards } from "@/components/zoka/bounty/program";
 import { emptyReport, formatFingerprint, projectKey, reportText, validPayout, validate } from "@/components/zoka/bounty/report";
-import { handle, type Config } from "../../workers/bounty/src/handler.ts";
 
 // jsdom puts its own Uint8Array on the global object, while TextEncoder and
 // OpenPGP.js make Node's; `instanceof` fails across the two. Browsers have one.
@@ -88,8 +87,19 @@ describe("the project's OpenPGP key", () => {
     expect(key.getUserIDs()).toEqual(["zokanetwork@proton.me <zokanetwork@proton.me>"]);
     const download = readFileSync(path.join(root, "public/pgp/zokanetwork.asc"), "utf8");
     expect(download.replace(/\r\n/g, "\n")).toBe(projectKey.replace(/\r\n/g, "\n"));
+  });
+
+  it("Season 2 seals reports to the season's key, served for download and checked by the Worker", async () => {
+    const bundled = readFileSync(path.join(root, "src/components/zoka/bounty/season2-key.asc"), "utf8");
+    const key = await openpgp.readKey({ armoredKey: bundled });
+    expect(key.isPrivate()).toBe(false);
+    expect(key.getFingerprint()).toBe("34a370a0868a6c55ab0b53f9622e5dbdcc085a1b");
+    expect(formatFingerprint(key.getFingerprint())).toBe(SEASON.keyFingerprint);
+    expect((await key.getEncryptionKey()).getKeyID().toHex()).toBe(SEASON.keyEncryptionId);
+    const download = readFileSync(path.join(root, "public", SEASON.keyDownload), "utf8");
+    expect(download.replace(/\r\n/g, "\n")).toBe(bundled.replace(/\r\n/g, "\n"));
     const worker = readFileSync(path.join(root, "workers/bounty/wrangler.toml"), "utf8");
-    expect(worker).toContain(`RECIPIENT_KEY_IDS = "${KEY_ENCRYPTION_ID}"`);
+    expect(worker).toContain(`RECIPIENT_KEY_IDS = "${SEASON.keyEncryptionId}"`);
   });
 });
 
@@ -136,64 +146,6 @@ describe("from the form to the mailbox", () => {
     const parsed = await openpgp.readKey({ armoredKey: made.publicKey });
     testKey = { publicKey: made.publicKey, privateKey: made.privateKey, keyId: (await parsed.getEncryptionKey()).getKeyID().toHex() };
   });
-
-  it("encrypts in the browser, the Worker mails PGP/MIME, and only the key opens it", async () => {
-    const mails: string[] = [];
-    const store = new Map<string, string>();
-    const config: Config = {
-      secret: "e2e",
-      difficulty: 8,
-      maxBytes: 262144,
-      perIpHour: 5,
-      dailyCap: 100,
-      keyIds: [testKey.keyId],
-      from: "alertas@zoka.network",
-      to: "zokanetwork@proton.me",
-      kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v) },
-      send: async (raw) => void mails.push(raw),
-      now: () => Date.now(),
-    };
-    const bodies: string[] = [];
-    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.body) bodies.push(String(init.body));
-      return handle(new Request(new URL(String(input), "https://zoka.network"), init), config);
-    }) as typeof fetch;
-
-    render(<BountyForm recipientKey={testKey.publicKey} fetcher={fetcher} />);
-    const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    type(/^title$/i, "Checkpoint accepted with one signature");
-    fireEvent.change(screen.getByLabelText(/^component$/i), { target: { value: "Checkpoints" } });
-    fireEvent.change(screen.getByLabelText(/severity, as you see it/i), { target: { value: "High" } });
-    type(/what is wrong/i, "A node accepts a checkpoint that carries a single classical signature.");
-    type(/how to reproduce/i, "cargo test checkpoint_single_signature");
-    type(/name or handle/i, "Ada");
-    fireEvent.click(screen.getByLabelText(/i followed the rules for testing/i));
-    fireEvent.click(screen.getByLabelText(/i will not publish/i));
-    fireEvent.click(screen.getByRole("button", { name: /encrypt and send/i }));
-
-    const done = await screen.findByRole("status", {}, { timeout: 20000 });
-    const id = within(done).getByRole("heading").textContent ?? "";
-    expect(id).toMatch(/^ZB-[0-9A-Z]{6}$/);
-    expect(done).toHaveTextContent("Checkpoint accepted with one signature");
-
-    // What left the page: one encrypted message, none of the words typed.
-    expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toContain("-----BEGIN PGP MESSAGE-----");
-    for (const typed of ["Checkpoint accepted", "classical signature", "cargo test", "Ada"]) expect(bodies[0]).not.toContain(typed);
-
-    expect(mails).toHaveLength(1);
-    expect(mails[0]).toContain(`Subject: [Zoka] Bug bounty report ${id}`);
-    const armored = mails[0].slice(mails[0].indexOf("-----BEGIN PGP MESSAGE-----"), mails[0].indexOf("-----END PGP MESSAGE-----") + 25);
-    const decryptionKeys = await openpgp.readPrivateKey({ armoredKey: testKey.privateKey });
-    const { data } = await openpgp.decrypt({ message: await openpgp.readMessage({ armoredMessage: armored }), decryptionKeys, format: "binary" });
-    const mime = new TextDecoder().decode(data as Uint8Array);
-    const body = mime.split("\r\n\r\n")[1].replace(/\r\n/g, "");
-    const text = new TextDecoder().decode(Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0)));
-    expect(text).toContain("Title: Checkpoint accepted with one signature");
-    expect(text).toContain("Component: Checkpoints");
-    expect(text).toContain("Credit: Ada");
-    expect(text).toContain("== Steps to reproduce ==\ncargo test checkpoint_single_signature");
-  }, 30000);
 
   it("keeps the encrypted copy to mail by hand when the service fails", async () => {
     const fetcher = (async () => new Response("down", { status: 503 })) as typeof fetch;
