@@ -1,24 +1,31 @@
-// What the report form does with what you type: checks it, writes it as the
-// body of a mail and encrypts it in the browser with the project's OpenPGP
-// key. Only the encrypted text ever leaves the page.
+// What the Season 2 report form does with what you type: checks it, writes
+// it as text with one `== Section ==` per field and encrypts it in the
+// browser with the season's OpenPGP key. The payout address is encrypted
+// on its own. Only the encrypted text, and the metadata the account page
+// shows, ever leave the page.
 
 import projectKey from "./zokanetwork-proton.asc?raw";
-import { components, severities } from "./program";
+import seasonKey from "./season2-key.asc?raw";
+import { SEASON2_HEADER, TAG_PATTERN, components, isMainnetAddress, severities } from "@/lib/bounty-meta";
 
-export { projectKey };
+/** projectKey is Proton's key for the mailbox; seasonKey seals Season 2 reports. */
+export { projectKey, seasonKey };
 
 export interface Report {
   title: string;
   component: string;
   severity: string;
+  tag: string;
+  rootCauseAt: string;
+  rootCause: string;
   description: string;
-  steps: string;
+  reproduction: string;
+  output: string;
+  ran: "" | "yes" | "no";
   impact: string;
-  version: string;
-  contact: string;
+  payout: string;
   credit: "name" | "anonymous";
   creditName: string;
-  payout: string;
   rules: boolean;
   noDisclosure: boolean;
 }
@@ -27,88 +34,81 @@ export const emptyReport: Report = {
   title: "",
   component: "",
   severity: "",
+  tag: "",
+  rootCauseAt: "",
+  rootCause: "",
   description: "",
-  steps: "",
+  reproduction: "",
+  output: "",
+  ran: "",
   impact: "",
-  version: "",
-  contact: "",
+  payout: "",
   credit: "name",
   creditName: "",
-  payout: "",
   rules: false,
   noDisclosure: false,
 };
 
-const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-
-/** A mainnet address: ZQ, then 61 Base58 characters (63 in all). Empty is fine. */
+/** A mainnet address (ZQ, then 61 Base58 characters), or nothing. */
 export function validPayout(address: string): boolean {
   const value = address.trim();
-  if (value === "") return true;
-  return value.length === 63 && value.startsWith("ZQ") && [...value].every((c) => BASE58.includes(c));
+  return value === "" || isMainnetAddress(value);
 }
 
 export type Errors = Partial<Record<keyof Report, string>>;
+
+export const PAYOUT_ERROR = "A mainnet address starts with ZQ and has 63 characters.";
 
 export function validate(report: Report): Errors {
   const errors: Errors = {};
   if (report.title.trim().length < 5) errors.title = "Give the issue a short title.";
   if (!components.includes(report.component as (typeof components)[number])) errors.component = "Choose the part it affects.";
   if (!severities.includes(report.severity as (typeof severities)[number])) errors.severity = "Choose a severity, or Not sure.";
-  if (report.description.trim().length < 20) errors.description = "Describe the issue in a few sentences.";
-  if (!validPayout(report.payout)) errors.payout = "A mainnet address starts with ZQ and has 63 characters.";
+  if (!TAG_PATTERN.test(report.tag.trim())) errors.tag = "Write the tag or commit you tested: letters, digits, dots, dashes, underscores or slashes.";
+  if (!/^\S+:\d+/.test(report.rootCauseAt.trim())) errors.rootCauseAt = "Write the file and line of the root cause, like src/quantic/ledger.rs:412.";
+  if (report.rootCause.trim().length < 10) errors.rootCause = "Say the root cause in one sentence.";
+  if (report.reproduction.trim().length < 10) errors.reproduction = "Paste the test, the short program or the exact commands.";
+  if (report.output.trim().length < 3) errors.output = "Paste the output the reproduction gave you.";
+  if (report.ran === "") errors.ran = "Say whether you ran the reproduction.";
+  if (!validPayout(report.payout)) errors.payout = PAYOUT_ERROR;
   if (report.credit === "name" && report.creditName.trim() === "") errors.creditName = "Write the name to credit, or choose anonymous.";
   if (!report.rules) errors.rules = "Required.";
   if (!report.noDisclosure) errors.noDisclosure = "Required.";
   return errors;
 }
 
-const section = (title: string, text: string) => (text.trim() ? [`== ${title} ==`, text.trim(), ""] : []);
+/** A line of the text that looks like a section header gets a space in front, so it stays inside its section. */
+const body = (text: string) => text.trim().replace(/\r\n/g, "\n").replace(/^(== .+ ==)$/gm, " $1");
+const section = (name: string, text: string) => [`== ${name} ==`, body(text), ""];
 
-/** The report as plain text: the body of the mail, before encryption. */
-export function reportText(report: Report, sentAt: Date): string {
+/** The report as plain text, before encryption. Section names: reportSections in bounty-meta. */
+export function reportText(report: Report, sentAt: Date, login: string): string {
   return [
-    "Zoka bug bounty report",
+    SEASON2_HEADER,
     "",
-    `Title: ${report.title.trim()}`,
-    `Component: ${report.component}`,
-    `Estimated severity: ${report.severity}`,
-    `Version or commit: ${report.version.trim() || "not given"}`,
-    `Contact: ${report.contact.trim() || "none given"}`,
-    `Credit: ${report.credit === "anonymous" ? "anonymous" : report.creditName.trim()}`,
-    `Payout address: ${report.payout.trim() || "not given yet"}`,
-    "The reporter followed the rules for testing and will not publish the issue before the fix.",
-    `Sent from zoka.network/#bounty on ${sentAt.toISOString()}`,
-    "",
-    ...section("Description", report.description),
-    ...section("Steps to reproduce", report.steps),
+    ...section("Title", report.title),
+    ...section("Component", report.component),
+    ...section("Claimed severity", report.severity),
+    ...section("Tested tag or commit", report.tag),
+    ...section("I ran this reproduction", report.ran),
+    ...section("Root cause at", report.rootCauseAt),
+    ...section("Root cause", report.rootCause),
+    ...section("What is wrong", report.description),
+    ...section("Reproduction", report.reproduction),
+    ...section("Output", report.output),
     ...section("Impact", report.impact),
+    ...section("Credit", report.credit === "anonymous" ? "anonymous" : report.creditName),
+    ...section("GitHub account", login),
+    ...section("Sent", `zoka.network/#bounty on ${sentAt.toISOString()}`),
   ].join("\n");
 }
 
-function base64Lines(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/.{1,76}/g, "$&\r\n");
-}
-
-/** The MIME entity that goes inside PGP/MIME, so the mail client shows it as text. */
-export function innerMime(text: string): string {
-  return [
-    "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    base64Lines(text),
-  ].join("\r\n");
-}
-
-/** Encrypts the report to `armoredKey` (the project's key unless a test passes another). */
-export async function encryptReport(text: string, armoredKey: string = projectKey): Promise<string> {
+/** Encrypts text to `armoredKey`, the season's key unless a test passes another. */
+export async function encryptText(text: string, armoredKey: string = seasonKey): Promise<string> {
   const openpgp = await import("openpgp");
   const encryptionKeys = await openpgp.readKey({ armoredKey });
-  // Binary literal data, so the MIME entity keeps its CRLF line ends exactly.
-  const message = await openpgp.createMessage({ binary: new TextEncoder().encode(innerMime(text)) });
+  // Binary literal data: the text arrives exactly as written, line ends included.
+  const message = await openpgp.createMessage({ binary: new TextEncoder().encode(text) });
   return (await openpgp.encrypt({ message, encryptionKeys, format: "armored" })) as string;
 }
 

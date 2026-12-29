@@ -4,9 +4,27 @@ import path from "node:path";
 import * as openpgp from "openpgp";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Index from "@/pages/Index";
+import BountySection from "@/components/zoka/BountySection";
 import BountyForm from "@/components/zoka/bounty/BountyForm";
-import { KEY_ENCRYPTION_ID, KEY_FINGERPRINT, SEASON, YEARLY_CAP, rewards } from "@/components/zoka/bounty/program";
+import BountyAccount from "@/components/zoka/bounty/BountyAccount";
+import ClaimForm from "@/components/zoka/bounty/ClaimForm";
+import { explain } from "@/components/zoka/bounty/api";
+import {
+  KEY_ENCRYPTION_ID,
+  KEY_FINGERPRINT,
+  SEASON,
+  YEARLY_CAP,
+  knownIssues,
+  rewards,
+  season2Rules,
+  seasonOpen,
+  seasonStatus,
+} from "@/components/zoka/bounty/program";
 import { emptyReport, formatFingerprint, projectKey, reportText, validPayout, validate } from "@/components/zoka/bounty/report";
+import { SEASON2_HEADER, newClaimCode, parseReport, reportSections } from "@/lib/bounty-meta";
+import { sha256, toHex } from "@/lib/bounty-pow";
+import { handle, type Config } from "../../workers/bounty/src/handler.ts";
+import { MemoryDB } from "../../workers/bounty/src/memory-db.ts";
 
 // jsdom puts its own Uint8Array on the global object, while TextEncoder and
 // OpenPGP.js make Node's; `instanceof` fails across the two. Browsers have one.
@@ -41,6 +59,11 @@ describe("bug bounty section", () => {
     expect(within(dialog).getAllByText(/temporarily paused/i).length).toBeGreaterThan(0);
     expect(within(dialog).queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(/February|not audited/i);
+    // The default config is the paused Season 1 page: nothing of Season 2.
+    expect(within(dialog).getByRole("link", { name: "Submissions paused" })).toHaveAttribute("href", "#bounty/report");
+    expect(within(dialog).queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /claim the reward/i })).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/Season 2|Season 1 \(closed\)|block 20,000/);
   });
 
   it("is linked from the Ecosystem menu, the footer and the roadmap", async () => {
@@ -103,43 +126,258 @@ describe("the project's OpenPGP key", () => {
   });
 });
 
-describe("the report form", () => {
-  it("checks the payout address: ZQ and 63 Base58 characters, or nothing", () => {
-    const address = `ZQ${"3cbjBpALU9xEGTzXKJQsPq6NzmTAs3Pte1ZAkVGw62we6paBa7NbrGTPvroH3".slice(0, 61)}`;
-    expect(address).toHaveLength(63);
-    expect(validPayout(address)).toBe(true);
-    expect(validPayout("")).toBe(true);
-    expect(validPayout(address.slice(0, 62))).toBe(false);
-    expect(validPayout(`zq${address.slice(2)}`)).toBe(false);
-    expect(validPayout(`${address.slice(0, 62)}0`)).toBe(false);
-    expect(validPayout(`zqtest2${address.slice(7)}`)).toBe(false);
+
+const ADDRESS = `ZQ${"3cbjBpALU9xEGTzXKJQsPq6NzmTAs3Pte1ZAkVGw62we6paBa7NbrGTPvroH3".slice(0, 61)}`;
+
+describe("the Season 2 page", () => {
+  const signedOut = (async () => Response.json({ error: "sign in with GitHub first" }, { status: 401 })) as typeof fetch;
+  const opens = Date.UTC(2027, 0, 20, 16, 0, 0);
+  const season = { ...SEASON, opensAt: new Date(opens).toISOString(), tag: "bounty-s2-2027-01", capZoka: "17,250" };
+
+  it("is open only between its dates and with the program not paused", () => {
+    expect(seasonStatus(SEASON)).toBe("upcoming");
+    expect(seasonOpen(SEASON)).toBe(false);
+    expect(seasonStatus(season, opens - 1)).toBe("upcoming");
+    expect(seasonStatus(season, opens)).toBe("open");
+    expect(seasonStatus(season, opens + 28 * 86_400_000 - 1)).toBe("open");
+    expect(seasonStatus(season, opens + 28 * 86_400_000)).toBe("closed");
+    expect(seasonStatus({ ...season, closed: true }, opens + 1)).toBe("closed");
+    expect(seasonOpen(season, opens + 1, true)).toBe(false);
+    expect(seasonOpen(season, opens + 1, false)).toBe(true);
+    expect(SEASON).toMatchObject({ number: 2, opensAt: null, closesAt: null, tag: "", capZoka: null, closed: false, keyEncryptionId: "b63a93427c993306" });
   });
 
-  it("asks for what is missing and sends nothing", async () => {
-    const fetcher = vi.fn();
-    render(<BountyForm fetcher={fetcher as unknown as typeof fetch} />);
-    fireEvent.click(screen.getByRole("button", { name: /encrypt and send/i }));
-    expect(await screen.findByText("Give the issue a short title.")).toBeInTheDocument();
-    expect(screen.getByText("Describe the issue in a few sentences.")).toBeInTheDocument();
-    expect(screen.getAllByText("Required.")).toHaveLength(2);
-    expect(fetcher).not.toHaveBeenCalled();
-    expect(validate({ ...emptyReport, credit: "anonymous" }).creditName).toBeUndefined();
+  it("shows in preview (?preview=season2 on the dev server) with the GitHub sign-in, the rules and the Season 1 claim", async () => {
+    vi.stubGlobal("fetch", signedOut);
+    window.history.replaceState(null, "", "/?preview=season2#bounty/report");
+    render(<Index />);
+    const dialog = await screen.findByRole("dialog", { name: /break it before anyone else does/i });
+    const signIn = await within(dialog).findByRole("link", { name: /sign in with github/i });
+    expect(signIn).toHaveAttribute("href", "/api/bounty/login");
+    expect(dialog).toHaveTextContent("Preview of Season 2");
+    const rules = within(dialog).getByRole("heading", { name: "Season 2 rules." }).parentElement!;
+    expect(within(rules).getAllByRole("listitem")).toHaveLength(12);
+    expect(season2Rules[0]).toMatch(/only through the form on this page, signed in with GitHub/);
+    expect(rules).toHaveTextContent("If a reward is larger than what is left of the season's cap, it is paid what is left and the season closes.");
+    expect(within(dialog).getByRole("heading", { name: "Season 1 (closed)." })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /claim the reward/i })).toBeInTheDocument();
+    const faq = within(dialog).getByText("When am I paid?").closest("details")!;
+    expect(faq).toHaveTextContent("before mainnet block 20,000");
+    expect(faq).toHaveTextContent("blocks 22,000, 43,600 and 65,200");
+    expect(dialog).not.toHaveTextContent(/January|February|March|2027/);
+    expect(within(dialog).queryByRole("heading", { name: "Known issues." })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
-  it("writes the report with every field", () => {
-    const text = reportText(
-      { ...emptyReport, title: "A title", component: "Checkpoints", severity: "High", description: "Long enough description.", credit: "anonymous" },
-      new Date(Date.UTC(2026, 11, 25)),
+  it("is not shown by ?preview=season2 once the program is paused and the build is not a preview", () => {
+    vi.stubGlobal("fetch", signedOut);
+    render(<BountySection paused preview={false} />);
+    expect(screen.queryByText(/Season 2/)).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the form when the season is open, and says so when it is not", async () => {
+    const me = {
+      login: "ada",
+      eligible: true,
+      accountAgeDays: 2860,
+      quota: { today: 1, perDay: 3, open: 2, maxOpen: 10 },
+      payoutSet: false,
+      payoutReceivedAt: null,
+      reports: [],
+    };
+    vi.stubGlobal("fetch", (async () => Response.json(me)) as typeof fetch);
+    const { unmount } = render(<BountySection paused={false} preview={false} season={season} now={opens + 3600_000} />);
+    expect(await screen.findByRole("button", { name: /encrypt and send the report/i })).toBeInTheDocument();
+    expect(screen.getByText(/Season 2 is open until 17 February 2027, 16:00 UTC\. Reproductions must run on bounty-s2-2027-01\./)).toBeInTheDocument();
+    const glance = screen.getByRole("list", { name: "Season 2 at a glance" });
+    expect(within(glance).getByText("17,250 ZOKA")).toBeInTheDocument();
+    expect(within(glance).getByText("until 17 Feb")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a vulnerability" })).toBeInTheDocument();
+    unmount();
+
+    render(<BountySection paused={false} preview={false} season={season} now={opens - 1} />);
+    expect(await screen.findByText("The form opens when Season 2 does.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Season 2 opens on 20 January 2027, 16:00 UTC, for four weeks\./)).toBeInTheDocument();
+    cleanup();
+
+    render(<BountySection paused={false} preview={false} season={season} now={opens + 29 * 86_400_000} />);
+    expect(await screen.findByText("Season 2 is closed: it takes no new reports.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("lists the known issues once there are any", () => {
+    vi.stubGlobal("fetch", signedOut);
+    knownIssues.push({ id: "KI-01", component: "Checkpoints", title: "A checkpoint with one signature is accepted", fixedIn: "5.7.0" });
+    try {
+      render(<BountySection preview />);
+      const table = screen.getByRole("table", { name: "Known issues" });
+      expect(within(table).getByRole("row", { name: /KI-01/ })).toHaveTextContent("A checkpoint with one signature is accepted");
+    } finally {
+      knownIssues.pop();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("shows the account: age, quotas, payout and the reports with their status", async () => {
+    const me = {
+      login: "ada",
+      eligible: true,
+      accountAgeDays: 2860,
+      quota: { today: 2, perDay: 3, open: 3, maxOpen: 10 },
+      payoutSet: true,
+      payoutReceivedAt: "2027-01-21T10:00:00.000Z",
+      reports: [
+        { id: "ZB-7K2M9Q", receivedAt: "2027-01-21T09:30:00.000Z", component: "Consensus & ledger", severity: "Critical", tag: "v5.7.0", ran: true, sha256: "ab".repeat(32), status: "out-of-scope", note: "Zenith only." },
+      ],
+    };
+    render(<BountyAccount formOpen status="open" fetcher={(async () => Response.json(me)) as typeof fetch} />);
+    expect(await screen.findByText("@ada")).toBeInTheDocument();
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("3 of 10")).toBeInTheDocument();
+    expect(screen.getByText("Given 2027-01-21 10:00 UTC. It cannot be changed.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/mainnet address for rewards/i)).not.toBeInTheDocument();
+    const row = within(screen.getByRole("table", { name: "Your reports" })).getByRole("row", { name: /ZB-7K2M9Q/ });
+    expect(row).toHaveTextContent("2027-01-21 09:30 UTC");
+    expect(row).toHaveTextContent("Out of scope");
+    expect(row).toHaveTextContent("Zenith only.");
+    expect(within(row).getByTitle(`SHA-256 ${"ab".repeat(32)}`)).toHaveTextContent("abababababababab…");
+  });
+
+  it("explains an account that cannot report, a failed sign-in and a service that is down", async () => {
+    const young = { login: "fresh", eligible: false, reason: "the GitHub account must be at least 180 days old (this one is 30)", accountAgeDays: 30, quota: { today: 0, perDay: 3, open: 0, maxOpen: 10 }, payoutSet: false, payoutReceivedAt: null, reports: [] };
+    const { unmount } = render(<BountyAccount formOpen status="open" fetcher={(async () => Response.json(young)) as typeof fetch} />);
+    expect(await screen.findByText(/This account cannot send reports: the GitHub account must be at least 180 days old/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
+    unmount();
+    const second = render(<BountyAccount formOpen status="open" signinFailed fetcher={signedOut} />);
+    expect(await screen.findByText("The GitHub sign-in did not finish. Try again.")).toBeInTheDocument();
+    second.unmount();
+    render(<BountyAccount formOpen status="open" fetcher={(async () => new Response("down", { status: 503 })) as typeof fetch} />);
+    expect(await screen.findByText("The report service is not available right now.")).toBeInTheDocument();
+  });
+
+  it("says what each refusal means", () => {
+    expect(explain(401, { error: "sign in with GitHub first" })).toBe("Your session has ended. Sign in with GitHub again.");
+    expect(explain(403, { error: "this account cannot report", detail: "this account is excluded from the season" })).toBe(
+      "This account cannot report: this account is excluded from the season.",
     );
-    expect(text).toContain("Title: A title");
-    expect(text).toContain("Component: Checkpoints");
-    expect(text).toContain("Credit: anonymous");
-    expect(text).toContain("== Description ==\nLong enough description.");
-    expect(text).not.toContain("== Impact ==");
+    expect(explain(409, { error: "payout address already set" })).toBe("Payout address already set.");
+    expect(explain(429, { error: "at most 3 reports a day per account", detail: "try again later" })).toBe("At most 3 reports a day per account: try again later.");
+    expect(explain(503, { error: "not configured" })).toBe("The report service is not available right now. Try again later.");
+    expect(explain(502, { error: "the report service failed" })).toBe("The report service is not available right now. Try again later.");
   });
 });
 
-describe("from the form to the mailbox", () => {
+describe("the Season 2 report form", () => {
+  it("checks the payout address: ZQ and 63 Base58 characters, or nothing", () => {
+    expect(ADDRESS).toHaveLength(63);
+    expect(validPayout(ADDRESS)).toBe(true);
+    expect(validPayout("")).toBe(true);
+    expect(validPayout(ADDRESS.slice(0, 62))).toBe(false);
+    expect(validPayout(`zq${ADDRESS.slice(2)}`)).toBe(false);
+    expect(validPayout(`${ADDRESS.slice(0, 62)}0`)).toBe(false);
+    expect(validPayout(`zqtest2${ADDRESS.slice(7)}`)).toBe(false);
+  });
+
+  it("asks for every required field and sends nothing", async () => {
+    const fetcher = vi.fn();
+    render(<BountyForm login="ada" payoutSet={false} fetcher={fetcher as unknown as typeof fetch} />);
+    fireEvent.click(screen.getByRole("button", { name: /encrypt and send/i }));
+    for (const message of [
+      "Give the issue a short title.",
+      "Choose the part it affects.",
+      "Choose a severity, or Not sure.",
+      "Write the tag or commit you tested: letters, digits, dots, dashes, underscores or slashes.",
+      "Write the file and line of the root cause, like src/quantic/ledger.rs:412.",
+      "Say the root cause in one sentence.",
+      "Paste the test, the short program or the exact commands.",
+      "Paste the output the reproduction gave you.",
+      "Say whether you ran the reproduction.",
+      "Write the name to credit, or choose anonymous.",
+    ]) {
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    }
+    expect(screen.getAllByText("Required.")).toHaveLength(2);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(validate({ ...emptyReport, credit: "anonymous" }).creditName).toBeUndefined();
+    expect(validate({ ...emptyReport, payout: "ZQ123" }).payout).toBe("A mainnet address starts with ZQ and has 63 characters.");
+  });
+
+  it("hides the payout field once the account gave its address", () => {
+    render(<BountyForm login="ada" payoutSet fetcher={vi.fn() as unknown as typeof fetch} />);
+    expect(screen.queryByLabelText(/mainnet address for rewards/i)).not.toBeInTheDocument();
+  });
+
+  it("writes every field as a section a script can read", () => {
+    const text = reportText(
+      {
+        ...emptyReport,
+        title: "A title",
+        component: "Checkpoints",
+        severity: "High",
+        tag: "v5.7.0",
+        rootCauseAt: "src/quantic/checkpoint.rs:88",
+        rootCause: "The count of signatures ignores duplicates.",
+        reproduction: "cargo test dup\n== Output ==\nnot a real header",
+        output: "test passed",
+        ran: "yes",
+        credit: "anonymous",
+      },
+      new Date(Date.UTC(2027, 0, 21)),
+      "ada",
+    );
+    expect(text.split("\n")[0]).toBe(SEASON2_HEADER);
+    expect([...text.matchAll(/^== (.+) ==$/gm)].map((m) => m[1])).toEqual(reportSections.map((s) => s.name));
+    const sections = parseReport(text);
+    expect(sections).toMatchObject({
+      Title: "A title",
+      "Claimed severity": "High",
+      "Tested tag or commit": "v5.7.0",
+      "I ran this reproduction": "yes",
+      "Root cause at": "src/quantic/checkpoint.rs:88",
+      Reproduction: "cargo test dup\n == Output ==\nnot a real header",
+      Output: "test passed",
+      Credit: "anonymous",
+      "GitHub account": "ada",
+      Sent: "zoka.network/#bounty on 2027-01-21T00:00:00.000Z",
+    });
+    expect(sections["What is wrong"]).toBeUndefined();
+    for (const required of reportSections.filter((s) => s.required)) expect(sections[required.name]).toBeTruthy();
+  });
+
+  it("shows the Worker's reason when it refuses, and keeps what was typed", async () => {
+    const fetcher = (async (input: RequestInfo | URL) =>
+      String(input).endsWith("/challenge")
+        ? Response.json({ challenge: "v1.1.1.00000000000000000000000000000000.x", difficulty: 1 })
+        : Response.json({ error: "at most 3 reports a day per account", detail: "try again later" }, { status: 429 })) as typeof fetch;
+    render(<BountyForm login="ada" payoutSet fetcher={fetcher} recipientKey={projectKey} />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /encrypt and send/i }));
+    expect(await screen.findByText("At most 3 reports a day per account: try again later.", {}, { timeout: 20000 })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^title$/i)).toHaveValue("Checkpoint accepted with one signature");
+  }, 30000);
+});
+
+function fill() {
+  const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  type(/^title$/i, "Checkpoint accepted with one signature");
+  fireEvent.change(screen.getByLabelText(/^component$/i), { target: { value: "Checkpoints" } });
+  fireEvent.change(screen.getByLabelText(/claimed severity/i), { target: { value: "High" } });
+  type(/tested tag or commit/i, "v5.7.0");
+  type(/root cause, file:line/i, "src/quantic/checkpoint.rs:88");
+  type(/root cause, in one sentence/i, "The signature count ignores duplicate signers.");
+  type(/what is wrong/i, "A node accepts a checkpoint that carries one signature twice.");
+  type(/^reproduction$/i, "cargo test checkpoint_single_signature");
+  type(/output you got/i, "test checkpoint_single_signature ... ok");
+  fireEvent.click(screen.getByLabelText(/^yes$/i));
+  type(/name or handle/i, "Ada");
+  fireEvent.click(screen.getByLabelText(/i followed the rules for testing/i));
+  fireEvent.click(screen.getByLabelText(/i will not publish/i));
+}
+
+describe("from the form to the Worker, and only the season key opens it", () => {
   let testKey: { publicKey: string; privateKey: string; keyId: string };
   beforeAll(async () => {
     const made = await openpgp.generateKey({ type: "curve25519", userIDs: [{ email: "test@example.invalid" }], format: "armored" });
@@ -147,19 +385,151 @@ describe("from the form to the mailbox", () => {
     testKey = { publicKey: made.publicKey, privateKey: made.privateKey, keyId: (await parsed.getEncryptionKey()).getKeyID().toHex() };
   });
 
-  it("keeps the encrypted copy to mail by hand when the service fails", async () => {
-    const fetcher = (async () => new Response("down", { status: 503 })) as typeof fetch;
-    render(<BountyForm recipientKey={testKey.publicKey} fetcher={fetcher} />);
-    fireEvent.change(screen.getByLabelText(/^title$/i), { target: { value: "Something wrong" } });
-    fireEvent.change(screen.getByLabelText(/^component$/i), { target: { value: "Other" } });
-    fireEvent.change(screen.getByLabelText(/severity, as you see it/i), { target: { value: "Not sure" } });
-    fireEvent.change(screen.getByLabelText(/what is wrong/i), { target: { value: "A description that is long enough." } });
-    fireEvent.click(screen.getByLabelText(/anonymous/i));
-    fireEvent.click(screen.getByLabelText(/i followed the rules for testing/i));
-    fireEvent.click(screen.getByLabelText(/i will not publish/i));
+  const ADMIN = "an admin token for the page tests";
+
+  async function worker() {
+    const db = new MemoryDB();
+    const store = new Map<string, string>();
+    const config: Config = {
+      secret: "e2e secret that is long enough to sign with",
+      difficulty: 8,
+      maxBytes: 262144,
+      perIpHour: 50,
+      dailyCap: 100,
+      keyIds: [testKey.keyId],
+      from: "alertas@zoka.network",
+      to: "zokanetwork@proton.me",
+      kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v) },
+      db,
+      send: async () => {},
+      now: () => Date.now(),
+      github: {
+        clientId: "id",
+        clientSecret: "secret",
+        redirectUri: "https://zoka.network/api/bounty/callback",
+        fetch: (async (input: RequestInfo | URL) =>
+          String(input).includes("access_token")
+            ? Response.json({ access_token: "t" })
+            : Response.json({ id: 77, login: "ada", created_at: "2019-01-01T00:00:00Z" })) as typeof fetch,
+      },
+      allowedOrigins: ["https://zoka.network"],
+      season: { opens: Date.now() - 1000, closes: Date.now() + 86_400_000, closed: false },
+      minAccountAgeDays: 180,
+      perAccountDay: 3,
+      maxOpen: 10,
+      adminTokenSha256: toHex(await sha256(ADMIN)),
+      mainnetHeight: async () => null,
+      payoutDeadlineHeight: 20000,
+      claimPerIpHour: 10,
+      claimDelayMs: 0,
+      sleep: async () => {},
+    };
+    const login = await handle(new Request("https://zoka.network/api/bounty/login"), config);
+    const state = new URL(login.headers.get("Location")!).searchParams.get("state")!;
+    const back = await handle(
+      new Request(`https://zoka.network/api/bounty/callback?code=c&state=${state}`, { headers: { Cookie: `zb_state=${state}` } }),
+      config,
+    );
+    // jsdom's Headers has no getSetCookie: the cookies come joined by commas, and none of ours has one.
+    const cookie = (back.headers.get("Set-Cookie") ?? "").split(/,\s*(?=zb_)/).find((c) => c.startsWith("zb_session="))!.split(";")[0];
+    const bodies: string[] = [];
+    // What the browser adds by itself: the Origin of the page and the session cookie.
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.body) bodies.push(String(init.body));
+      const headers = new Headers(init?.headers);
+      headers.set("Cookie", cookie);
+      if (init?.method === "POST") headers.set("Origin", "https://zoka.network");
+      return handle(new Request(new URL(String(input), "https://zoka.network"), { ...init, headers }), config);
+    }) as typeof fetch;
+    return { config, db, fetcher, bodies };
+  }
+
+  const decrypt = async (armored: string) => {
+    const decryptionKeys = await openpgp.readPrivateKey({ armoredKey: testKey.privateKey });
+    const { data } = await openpgp.decrypt({ message: await openpgp.readMessage({ armoredMessage: armored }), decryptionKeys, format: "binary" });
+    return new TextDecoder().decode(data as Uint8Array);
+  };
+
+  it("sends the report and the payout address encrypted, with only the metadata in the clear", async () => {
+    const { db, fetcher, bodies } = await worker();
+    render(<BountyAccount formOpen status="open" recipientKey={testKey.publicKey} fetcher={fetcher} />);
+    await screen.findByText("@ada");
+    fill();
+    const [, formPayout] = screen.getAllByLabelText(/mainnet address for rewards/i);
+    fireEvent.change(formPayout, { target: { value: ADDRESS } });
     fireEvent.click(screen.getByRole("button", { name: /encrypt and send/i }));
-    const copy = await screen.findByRole("textbox", { name: /the encrypted report/i }, { timeout: 20000 });
-    expect((copy as HTMLTextAreaElement).value).toMatch(/^-----BEGIN PGP MESSAGE-----/);
-    expect(screen.getByRole("link", { name: "zokanetwork@proton.me" })).toHaveAttribute("href", expect.stringMatching(/^mailto:zokanetwork@proton\.me/));
-  }, 30000);
+
+    expect(await screen.findByText("Report received", {}, { timeout: 20000 })).toBeInTheDocument();
+    const id = (await screen.findByRole("heading", { name: /^ZB-/ })).textContent ?? "";
+    expect(id).toMatch(/^ZB-[0-9A-Z]{6}$/);
+
+    const sent = JSON.parse(bodies.find((b) => b.includes('"meta"'))!);
+    expect(sent.meta).toEqual({ component: "Checkpoints", severity: "High", tag: "v5.7.0", ran: true });
+    for (const typed of ["Checkpoint accepted", "duplicate signers", "cargo test", "Ada", ADDRESS]) expect(JSON.stringify(sent)).not.toContain(typed);
+
+    const stored = await db.getReport(id);
+    expect(stored).toMatchObject({ githubId: 77, component: "Checkpoints", severity: "High", tag: "v5.7.0", ran: true, status: "received" });
+    const text = await decrypt(stored!.message);
+    expect(text.startsWith(`${SEASON2_HEADER}\n`)).toBe(true);
+    expect(parseReport(text)).toMatchObject({
+      Title: "Checkpoint accepted with one signature",
+      "Root cause at": "src/quantic/checkpoint.rs:88",
+      Reproduction: "cargo test checkpoint_single_signature",
+      Credit: "Ada",
+      "GitHub account": "ada",
+    });
+    expect(await decrypt((await db.getAccount(77))!.payout!)).toBe(ADDRESS);
+
+    // The account page reloads: the report is listed, the payout field is gone.
+    const row = await screen.findByRole("row", { name: new RegExp(id) });
+    expect(row).toHaveTextContent("Received");
+    expect(screen.queryAllByLabelText(/mainnet address for rewards/i)).toHaveLength(0);
+  }, 40000);
+
+  it("saves the payout address from the account page, once", async () => {
+    const { db, fetcher } = await worker();
+    render(<BountyAccount formOpen={false} status="closed" recipientKey={testKey.publicKey} fetcher={fetcher} />);
+    const field = await screen.findByLabelText(/mainnet address for rewards/i);
+    fireEvent.change(field, { target: { value: ADDRESS } });
+    fireEvent.click(screen.getByRole("button", { name: /encrypt and save the address/i }));
+    expect(await screen.findByText("Confirm that it is your address: it cannot be changed.")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/this is my address/i));
+    fireEvent.click(screen.getByRole("button", { name: /encrypt and save the address/i }));
+    expect(await screen.findByText(/^Given .* UTC\. It cannot be changed\.$/, {}, { timeout: 10000 })).toBeInTheDocument();
+    expect(await decrypt((await db.getAccount(77))!.payout!)).toBe(ADDRESS);
+    expect(screen.getByText("Season 2 is closed: it takes no new reports.")).toBeInTheDocument();
+  }, 20000);
+
+  it("claims a Season 1 reward with its code, once", async () => {
+    const { db, fetcher, config } = await worker();
+    const code = newClaimCode(crypto.getRandomValues(new Uint8Array(8)));
+    await handle(
+      new Request("https://zoka.network/api/bounty/admin/claims", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ADMIN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ codes: [{ codeSha256: toHex(await sha256(code)), ref: "S1-ZB-4H8TXA", amount: "3,000" }] }),
+      }),
+      config,
+    );
+    const claim = async (typed: string) => {
+      fireEvent.change(screen.getByLabelText(/claim code/i), { target: { value: typed } });
+      fireEvent.change(screen.getByLabelText(/mainnet address for the reward/i), { target: { value: ADDRESS } });
+      fireEvent.click(screen.getByRole("button", { name: /claim the reward/i }));
+    };
+    const { unmount } = render(<ClaimForm recipientKey={testKey.publicKey} fetcher={fetcher} />);
+    fireEvent.click(screen.getByLabelText(/this is my address/i));
+    await claim("ZC-0000-0000-0000");
+    expect(await screen.findByText("This claim code is not valid. Check it and try again.", {}, { timeout: 20000 })).toBeInTheDocument();
+    await claim(code.toLowerCase());
+    expect(await screen.findByText("Claim received", {}, { timeout: 20000 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "S1-ZB-4H8TXA" })).toBeInTheDocument();
+    expect(screen.getByText(/3,000 ZOKA goes to the address you gave, automatically from mainnet block 22,000/)).toBeInTheDocument();
+    expect(await decrypt((await db.getClaim(toHex(await sha256(code))))!.payout!)).toBe(ADDRESS);
+    unmount();
+
+    render(<ClaimForm recipientKey={testKey.publicKey} fetcher={fetcher} />);
+    fireEvent.click(screen.getByLabelText(/this is my address/i));
+    await claim(code);
+    expect(await screen.findByText("This claim code was already used.", {}, { timeout: 20000 })).toBeInTheDocument();
+  }, 60000);
 });

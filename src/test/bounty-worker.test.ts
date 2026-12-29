@@ -416,7 +416,7 @@ describe("Season 2 reports", () => {
     expect(mails[0]).toContain("GitHub account:    ada (id 1001)");
     expect(mails[0]).not.toContain("BEGIN PGP");
     expect(mails[0]).not.toMatch(/[^\r]\n/);
-    expect(mails[0]).toMatch(/^[\x00-\x7f]*$/);
+    expect([...mails[0]].every((c) => c.charCodeAt(0) < 128)).toBe(true);
   });
 
   it("keeps the report when the notice cannot be mailed", async () => {
