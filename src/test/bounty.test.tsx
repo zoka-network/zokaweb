@@ -10,15 +10,20 @@ import BountyAccount from "@/components/zoka/bounty/BountyAccount";
 import ClaimForm from "@/components/zoka/bounty/ClaimForm";
 import { explain } from "@/components/zoka/bounty/api";
 import {
+  CAP_RULE,
   KEY_ENCRYPTION_ID,
   KEY_FINGERPRINT,
   SEASON,
   YEARLY_CAP,
   knownIssues,
   rewards,
+  season2RewardRules,
   season2Rules,
+  seasonAmount,
   seasonOpen,
+  seasonRewards,
   seasonStatus,
+  shownSeason,
 } from "@/components/zoka/bounty/program";
 import { emptyReport, formatFingerprint, projectKey, reportText, validPayout, validate } from "@/components/zoka/bounty/report";
 import { SEASON2_HEADER, newClaimCode, parseReport, reportSections } from "@/lib/bounty-meta";
@@ -129,6 +134,42 @@ describe("the project's OpenPGP key", () => {
 
 const ADDRESS = `ZQ${"3cbjBpALU9xEGTzXKJQsPq6NzmTAs3Pte1ZAkVGw62we6paBa7NbrGTPvroH3".slice(0, 61)}`;
 
+describe("the season's amounts", () => {
+  const withCap = (capZoka: string | null) => ({ ...SEASON, capZoka });
+  const table = (capZoka: string | null) => seasonRewards(withCap(capZoka)).map(({ severity, amount, capped }) => [severity, amount, capped]);
+
+  it("are the program's amounts while the cap is not set", () => {
+    expect(SEASON.capZoka).toBeNull();
+    expect(seasonAmount("Critical")).toEqual({ amount: "50,000", capped: false });
+    expect(table(null)).toEqual([["Critical", "50,000", false], ["High", "15,000", false], ["Medium", "3,000", false], ["Low", "500", false]]);
+  });
+
+  it("are the cap where the cap is smaller", () => {
+    // Below High: Critical and High both pay at most the cap.
+    expect(table("10,000")).toEqual([["Critical", "10,000", true], ["High", "10,000", true], ["Medium", "3,000", false], ["Low", "500", false]]);
+    // Between High and Critical: only Critical does.
+    expect(table("17,250")).toEqual([["Critical", "17,250", true], ["High", "15,000", false], ["Medium", "3,000", false], ["Low", "500", false]]);
+    expect(seasonAmount("Critical", withCap("17,250"))).toEqual({ amount: "17,250", capped: true });
+    expect(seasonAmount("High", withCap("15,000"))).toEqual({ amount: "15,000", capped: false });
+    // Above Critical: none does.
+    expect(table("60,000")).toEqual([["Critical", "50,000", false], ["High", "15,000", false], ["Medium", "3,000", false], ["Low", "500", false]]);
+    expect(seasonAmount("Critical", withCap("50,000"))).toEqual({ amount: "50,000", capped: false });
+  });
+
+  it("take a cap from a preview build only, never from the committed config", () => {
+    vi.stubEnv("VITE_BOUNTY_PREVIEW_CAP", "17,250");
+    try {
+      expect(shownSeason()).toBe(SEASON);
+      vi.stubEnv("VITE_BOUNTY_PREVIEW", "1");
+      expect(shownSeason()).toEqual({ ...SEASON, capZoka: "17,250" });
+      expect(SEASON.capZoka).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(shownSeason()).toBe(SEASON);
+  });
+});
+
 describe("the Season 2 page", () => {
   const signedOut = (async () => Response.json({ error: "sign in with GitHub first" }, { status: 401 })) as typeof fetch;
   const opens = Date.UTC(2027, 0, 20, 16, 0, 0);
@@ -166,7 +207,40 @@ describe("the Season 2 page", () => {
     expect(faq).toHaveTextContent("blocks 22,000, 43,600 and 65,200");
     expect(dialog).not.toHaveTextContent(/January|February|March|2027/);
     expect(within(dialog).queryByRole("heading", { name: "Known issues." })).not.toBeInTheDocument();
+    // No cap set yet: no Critical figure in the glance that the cap could lower.
+    const glance = within(dialog).getByRole("list", { name: "Season 2 at a glance" });
+    expect(within(glance).getAllByRole("listitem")[0]).toHaveTextContent("Criticalwithin the season's cap");
+    expect(glance).not.toHaveTextContent("50,000");
+    expect(glance).toHaveTextContent("Season capto be set");
+    const table = within(dialog).getByRole("table", { name: /bug bounty rewards/i });
+    expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/^Critical50,000 ZOKA/);
+    expect(table).not.toHaveTextContent("the season's cap");
+    const under = within(within(dialog).getByRole("heading", { name: "Rewards, by severity." }).parentElement!).getByRole("list");
+    expect(within(under).getAllByRole("listitem")[0]).toHaveTextContent(CAP_RULE);
     vi.unstubAllGlobals();
+  });
+
+  it("shows the cap in the glance and in the table where it lowers an amount", async () => {
+    vi.stubGlobal("fetch", signedOut);
+    try {
+      render(<BountySection paused={false} preview={false} season={season} now={opens + 3600_000} />);
+      await screen.findByRole("link", { name: /sign in with github/i });
+      const [critical, , cap] = within(screen.getByRole("list", { name: "Season 2 at a glance" })).getAllByRole("listitem");
+      expect(critical).toHaveTextContent("Critical17,250 ZOKA");
+      expect(cap).toHaveTextContent("Season cap17,250 ZOKA");
+      const table = screen.getByRole("table", { name: /bug bounty rewards/i });
+      const rows = within(table).getAllByRole("row").slice(1).map((row) => row.textContent);
+      expect(rows[0]).toMatch(/^Critical17,250 ZOKA, the season's capCreating value/);
+      expect(rows[1]).toMatch(/^High15,000 ZOKARevealing/);
+      expect(rows[2]).toMatch(/^Medium3,000 ZOKACrashing/);
+      expect(rows[3]).toMatch(/^Low500 ZOKAIssues/);
+      expect(within(table).getAllByText("the season's cap")).toHaveLength(1);
+      const under = within(screen.getByRole("heading", { name: "Rewards, by severity." }).parentElement!).getByRole("list");
+      expect(within(under).getAllByRole("listitem").map((item) => item.textContent)).toEqual(season2RewardRules);
+      expect(season2RewardRules[0]).toBe(CAP_RULE);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("is not shown by ?preview=season2 once the program is paused and the build is not a preview", () => {
@@ -191,7 +265,7 @@ describe("the Season 2 page", () => {
     expect(await screen.findByRole("button", { name: /encrypt and send the report/i })).toBeInTheDocument();
     expect(screen.getByText(/Season 2 is open until 17 February 2027, 16:00 UTC\. Reproductions must run on bounty-s2-2027-01\./)).toBeInTheDocument();
     const glance = screen.getByRole("list", { name: "Season 2 at a glance" });
-    expect(within(glance).getByText("17,250 ZOKA")).toBeInTheDocument();
+    expect(within(glance).getAllByText("17,250 ZOKA")).toHaveLength(2);
     expect(within(glance).getByText("until 17 Feb")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Report a vulnerability" })).toBeInTheDocument();
     unmount();

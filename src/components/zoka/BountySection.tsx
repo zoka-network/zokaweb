@@ -9,7 +9,6 @@ import {
   FIRST_REPLY,
   REVIEW_SCOPE,
   SAFE_HARBOR,
-  SEASON,
   SECURITY_POLICY,
   YEARLY_CAP,
   bountyPreview,
@@ -26,11 +25,15 @@ import {
   season2RewardRules,
   season2Rules,
   season2Steps,
+  seasonAmount,
   seasonCloses,
   seasonOpen,
+  seasonRewards,
   seasonStatus,
+  shownSeason,
   steps,
   testingRules,
+  type Reward,
   type SeasonConfig,
   type SeasonStatus,
 } from "./bounty/program";
@@ -55,7 +58,8 @@ const External = ({ href, children }: { href: string; children: ReactNode }) => 
   </a>
 );
 
-const RewardsTable = () => (
+// Season 2 passes the season's amounts: an amount the cap lowers says so in its cell.
+const RewardsTable = ({ rows = rewards }: { rows?: (Reward & { capped?: boolean })[] }) => (
   <div className="mn-card">
     <table className="mn-table bounty-table">
       <caption className="sr-only">Bug bounty rewards by severity</caption>
@@ -67,10 +71,13 @@ const RewardsTable = () => (
         </tr>
       </thead>
       <tbody>
-        {rewards.map((row) => (
+        {rows.map((row) => (
           <tr key={row.severity}>
             <th scope="row">{row.severity}</th>
-            <td data-label="Reward, up to" className="bounty-amount">{row.amount} ZOKA</td>
+            <td data-label="Reward, up to" className="bounty-amount">
+              {row.amount} ZOKA
+              {row.capped && <span className="bounty-capped"><span className="sr-only">, </span>the season's cap</span>}
+            </td>
             <td data-label="Examples">{row.examples}</td>
           </tr>
         ))}
@@ -324,7 +331,8 @@ const Season2Page = ({ formRef, season, status, formOpen, preview, signinFailed 
       </div>
 
       <ul className="mn-glance" aria-label="Season 2 at a glance">
-        <li><span>Critical</span><strong>50,000 ZOKA</strong></li>
+        {/* No figure for Critical until the cap is set: the cap may lower it. */}
+        <li><span>Critical</span><strong>{season.capZoka ? `${seasonAmount("Critical", season).amount} ZOKA` : "within the season's cap"}</strong></li>
         <li><span>Season 2</span><strong>{glanceSeason(season, status)}</strong></li>
         <li><span>Season cap</span><strong>{season.capZoka ? `${season.capZoka} ZOKA` : "to be set"}</strong></li>
       </ul>
@@ -360,7 +368,7 @@ const Season2Page = ({ formRef, season, status, formOpen, preview, signinFailed 
           Paid in ZOKA from the Community treasury wallet, within the season's cap. The severity sets the ceiling; the
           impact and the reproduction set the amount within it.
         </p>
-        <RewardsTable />
+        <RewardsTable rows={seasonRewards(season)} />
         <ul className="bounty-list mt-6">{season2RewardRules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
       </section>
 
@@ -441,7 +449,7 @@ interface Props {
   now?: number;
 }
 
-const BountySection = ({ topic, season = SEASON, paused = BOUNTY_PAUSED, preview = bountyPreview(), now }: Props) => {
+const BountySection = ({ topic, season = shownSeason(), paused = BOUNTY_PAUSED, preview = bountyPreview(), now }: Props) => {
   const formRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (topic === "report" || topic === "signin-failed") formRef.current?.scrollIntoView?.({ block: "start" });

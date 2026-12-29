@@ -11,6 +11,7 @@
 .mn-table.bounty-table tbody th { width: 15%; }
 .mn-table.bounty-table td.bounty-amount { width: 17%; }
 .mn-table.bounty-table td:last-child { width: 68%; color: #a1a1a8; }
+.bounty-table .bounty-capped { display: block; white-space: normal; color: #a1a1a8; font-weight: 300; font-size: 12px; }
 
 .bounty-list { display: grid; gap: 12px; font-size: 14px; line-height: 1.75; }
 .bounty-list li { position: relative; padding-left: 22px; }

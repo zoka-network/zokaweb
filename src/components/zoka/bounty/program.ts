@@ -172,7 +172,7 @@ export interface SeasonConfig {
   closesAt: string | null;
   /** The frozen tag reproductions must run on. */
   tag: string;
-  /** The most the season pays, in ZOKA ("15,125"); null until it is set. */
+  /** The most the season pays, in ZOKA, written as in the table ("17,250"); null until it is set. */
   capZoka: string | null;
   /** True once the cap is used up: the season closes early. */
   closed: boolean;
@@ -193,6 +193,38 @@ export const SEASON: SeasonConfig = {
   keyEncryptionId: "b63a93427c993306",
   keyDownload: "/pgp/zoka-bounty-season2.asc",
 };
+
+/** Every reward, Critical included, stays inside the season's cap. */
+export const CAP_RULE = "If a reward is larger than what is left of the season's cap, it is paid what is left and the season closes.";
+
+const zokaAmount = (text: string) => Number(text.replace(/,/g, ""));
+
+/**
+ * A severity's reward, up to, in the season: the program's amount, or the
+ * season's cap when the cap is smaller. While the cap is not set (capZoka
+ * null) it is the program's amount.
+ */
+export function seasonAmount(severity: Reward["severity"], season: SeasonConfig = SEASON): { amount: string; capped: boolean } {
+  const { amount } = rewards.find((row) => row.severity === severity)!;
+  const cap = season.capZoka ? zokaAmount(season.capZoka) : NaN;
+  if (Number.isFinite(cap) && cap < zokaAmount(amount)) return { amount: season.capZoka!.trim(), capped: true };
+  return { amount, capped: false };
+}
+
+/** The rewards table for the season: each amount as seasonAmount gives it. */
+export function seasonRewards(season: SeasonConfig = SEASON): (Reward & { capped: boolean })[] {
+  return rewards.map((row) => ({ ...row, ...seasonAmount(row.severity, season) }));
+}
+
+/**
+ * The season the page shows. A preview build (VITE_BOUNTY_PREVIEW=1) can set
+ * the cap it shows with VITE_BOUNTY_PREVIEW_CAP ("17,250"), for screenshots;
+ * any other build shows SEASON as it is.
+ */
+export function shownSeason(season: SeasonConfig = SEASON): SeasonConfig {
+  const cap = import.meta.env.VITE_BOUNTY_PREVIEW === "1" ? import.meta.env.VITE_BOUNTY_PREVIEW_CAP : undefined;
+  return typeof cap === "string" && cap.trim() ? { ...season, capZoka: cap.trim() } : season;
+}
 
 export const SEASON_LENGTH_MS = 28 * 24 * 60 * 60 * 1000;
 
@@ -247,9 +279,6 @@ export const season2Steps: [string, string, string][] = [
   ["04", "You get paid", `Give your mainnet ZQ… address before ${DEADLINE}. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}.`],
 ];
 
-/** Every reward, Critical included, stays inside the season's cap. */
-export const CAP_RULE = "If a reward is larger than what is left of the season's cap, it is paid what is left and the season closes.";
-
 export const season2Rules: string[] = [
   "Reports come only through the form on this page, signed in with GitHub. Reports sent by email or any other channel are not reviewed.",
   "Your GitHub account must be at least 180 days old. One person, one account: several accounts of the same person void all of their reports.",
@@ -265,8 +294,9 @@ export const season2Rules: string[] = [
   `Payment comes after the mainnet launch: automatically from block ${blocks(PAYOUT_BLOCKS[0])}, and above ${INSTALMENTS_ABOVE} ZOKA in three equal parts at ${PARTS}, about 30 days apart.`,
 ];
 
-/** The rules of the table, for both seasons. */
+/** The lines under the Season 2 rewards table: the cap rule first. */
 export const season2RewardRules: string[] = [
+  CAP_RULE,
   "The severity sets the ceiling; the impact and the quality of the reproduction set the amount within it.",
   "Issues found on the testnet count when the same code runs on the mainnet.",
   `In the first year after the mainnet launch the program pays at most ${YEARLY_CAP} ZOKA in total, 20% of the Community wallet's ${COMMUNITY_WALLET}.`,
