@@ -5,6 +5,9 @@
 // Change both together.
 
 import { NETWORK_REPO } from "../links";
+import { components, severities } from "@/lib/bounty-meta";
+
+export { components, severities };
 
 export const SECURITY_POLICY = `${NETWORK_REPO}/blob/main/SECURITY.md`;
 export const REVIEW_SCOPE = `${NETWORK_REPO}/blob/main/docs/EXTERNAL-REVIEW.md`;
@@ -119,25 +122,6 @@ export const payoutRules: string[] = [
 /** Rewards paid, with the reporter's consent, once each fix is public. */
 export const hallOfFame: { name: string; title: string; severity: Reward["severity"]; amount: string; date: string }[] = [];
 
-export const components = [
-  "Transfer circuit / proof",
-  "Consensus & ledger",
-  "Node & networking",
-  "Checkpoints",
-  "Addresses & note encryption",
-  "Wallet engine",
-  "ZSilent",
-  "ZKAPriv",
-  "Web wallet",
-  "ZokaScan",
-  "Mining pool",
-  "Exchange RPC kit",
-  "Release signing",
-  "Other",
-] as const;
-
-export const severities = ["Critical", "High", "Medium", "Low", "Not sure"] as const;
-
 export const faq: [string, string][] = [
   [
     "Can I report without giving my name?",
@@ -166,6 +150,185 @@ export const faq: [string, string][] = [
   [
     "I am not sure it is in scope.",
     "Report it anyway. If it is out of scope we say so and explain why.",
+  ],
+  [
+    "Can I publish my research?",
+    `Yes, after the fix: we publish the details at most ${DISCLOSURE_DAYS} days after your report unless we agree another date, and you are free to write about it then.`,
+  ],
+];
+
+// ---------------------------------------------------------------------------
+// Season 2: reports only through the form, signed in with GitHub, stored by
+// the Worker (workers/bounty) encrypted to a key of its own. The page shows
+// Season 2 once BOUNTY_PAUSED is false; until then it is exactly the paused
+// Season 1 page above. On the day it opens, set the dates, the tag and the
+// cap here and the same dates in workers/bounty/wrangler.toml.
+
+export interface SeasonConfig {
+  number: number;
+  /** ISO time it opens; null while it is not scheduled. */
+  opensAt: string | null;
+  /** ISO time it closes: four weeks after it opens when left null. */
+  closesAt: string | null;
+  /** The frozen tag reproductions must run on. */
+  tag: string;
+  /** The most the season pays, in ZOKA ("15,125"); null until it is set. */
+  capZoka: string | null;
+  /** True once the cap is used up: the season closes early. */
+  closed: boolean;
+  keyFingerprint: string;
+  /** The encryption subkey reports are sealed to; the Worker checks it. */
+  keyEncryptionId: string;
+  keyDownload: string;
+}
+
+export const SEASON: SeasonConfig = {
+  number: 2,
+  opensAt: null,
+  closesAt: null,
+  tag: "",
+  capZoka: null,
+  closed: false,
+  keyFingerprint: "34A3 70A0 868A 6C55 AB0B  53F9 622E 5DBD CC08 5A1B",
+  keyEncryptionId: "b63a93427c993306",
+  keyDownload: "/pgp/zoka-bounty-season2.asc",
+};
+
+export const SEASON_LENGTH_MS = 28 * 24 * 60 * 60 * 1000;
+
+export type SeasonStatus = "upcoming" | "open" | "closed";
+
+export function seasonCloses(season: SeasonConfig = SEASON): number | null {
+  if (season.closesAt) return Date.parse(season.closesAt);
+  return season.opensAt ? Date.parse(season.opensAt) + SEASON_LENGTH_MS : null;
+}
+
+export function seasonStatus(season: SeasonConfig = SEASON, now = Date.now()): SeasonStatus {
+  if (season.closed) return "closed";
+  const opens = season.opensAt ? Date.parse(season.opensAt) : NaN;
+  if (!Number.isFinite(opens) || now < opens) return "upcoming";
+  const closes = seasonCloses(season);
+  return closes !== null && Number.isFinite(closes) && now < closes ? "open" : "closed";
+}
+
+/** Open only between its dates and with the program not paused. */
+export function seasonOpen(season: SeasonConfig = SEASON, now = Date.now(), paused = BOUNTY_PAUSED): boolean {
+  return !paused && seasonStatus(season, now) === "open";
+}
+
+/**
+ * Shows the Season 2 page whatever the config, for screenshots: a build made
+ * with VITE_BOUNTY_PREVIEW=1, or `?preview=season2` on the dev server only.
+ */
+export function bountyPreview(): boolean {
+  if (import.meta.env.VITE_BOUNTY_PREVIEW === "1") return true;
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("preview") === "season2";
+}
+
+const blocks = (height: number) => height.toLocaleString("en-US");
+
+/** Addresses given after this mainnet block are refused, and the reward is forfeited. */
+export const PAYOUT_DEADLINE_BLOCK = 20_000;
+/** Payments go out from this block; above INSTALMENTS_ABOVE, in three equal parts at these blocks. */
+export const PAYOUT_BLOCKS = [22_000, 43_600, 65_200] as const;
+export const INSTALMENTS_ABOVE = "3,000";
+
+const DEADLINE = `mainnet block ${blocks(PAYOUT_DEADLINE_BLOCK)}`;
+const PARTS = `blocks ${blocks(PAYOUT_BLOCKS[0])}, ${blocks(PAYOUT_BLOCKS[1])} and ${blocks(PAYOUT_BLOCKS[2])}`;
+
+/** Root causes already known: a report of one of them counts as a duplicate. */
+export const knownIssues: { id: string; component: string; title: string; fixedIn: string }[] = [];
+
+export const season2Steps: [string, string, string][] = [
+  ["01", "Sign in with GitHub", "Your account must be at least 180 days old. We read only its public profile: the id, the login and when it was created."],
+  ["02", "Report with a reproduction", "The form asks for the tag you tested, the file and line of the cause, the reproduction and the output it gave. It is encrypted in your browser."],
+  ["03", "We triage it", "Your account page shows each report's number, hash and time of arrival, and its status as we reproduce it."],
+  ["04", "You get paid", `Give your mainnet ZQ… address before ${DEADLINE}. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}.`],
+];
+
+/** Every reward, Critical included, stays inside the season's cap. */
+export const CAP_RULE = "If a reward is larger than what is left of the season's cap, it is paid what is left and the season closes.";
+
+export const season2Rules: string[] = [
+  "Reports come only through the form on this page, signed in with GitHub. Reports sent by email or any other channel are not reviewed.",
+  "Your GitHub account must be at least 180 days old. One person, one account: several accounts of the same person void all of their reports.",
+  "Up to 3 reports a day per account, and 10 open at a time.",
+  "Every report gives the tag or commit you tested (the season's tag or a newer one), the file and line of the root cause, the root cause in one sentence, a reproduction (a test, a short program or the exact commands), the output it gave and whether you ran it.",
+  "Only a report whose reproduction runs on the season's tag and shows the problem is rewarded. A description alone is welcome and acknowledged, not rewarded.",
+  "Three reports closed as invalid (not a bug, out of scope, claims that do not hold) exclude the account for the rest of the season.",
+  "Root causes on the public list of known issues count as duplicates.",
+  "The first report of an issue is the one that reached the server first: its number, hash and time are on your account page.",
+  `The dates, the tag and the cap are fixed. If the cap is used up the season closes early, and reports that arrive after it are not reviewed. ${CAP_RULE}`,
+  `Your payout ZQ… address is given once per account, from your account page or with a report, before ${DEADLINE}, and cannot change. The same address on two accounts means the same person.`,
+  "You may use AI tools. You answer for every claim in your report.",
+  `Payment comes after the mainnet launch: automatically from block ${blocks(PAYOUT_BLOCKS[0])}, and above ${INSTALMENTS_ABOVE} ZOKA in three equal parts at ${PARTS}, about 30 days apart.`,
+];
+
+/** The rules of the table, for both seasons. */
+export const season2RewardRules: string[] = [
+  "The severity sets the ceiling; the impact and the quality of the reproduction set the amount within it.",
+  "Issues found on the testnet count when the same code runs on the mainnet.",
+  `In the first year after the mainnet launch the program pays at most ${YEARLY_CAP} ZOKA in total, 20% of the Community wallet's ${COMMUNITY_WALLET}.`,
+  "The team and people paid to work on Zoka are not eligible.",
+  "Breaking the rules for testing, using an issue against other people's funds or publishing it before the fix rules out the reward.",
+];
+
+/** When rewards are paid, Season 1 and Season 2 alike. No calendar dates: mainnet blocks. */
+export const paymentSchedule: string[] = [
+  `Every reward needs a mainnet ZQ… address given before ${DEADLINE}, about 28 days after the launch. A reward whose address was not given by then is forfeited.`,
+  `Season 2: give it once from your account page, or with a report. Season 1: use the claim code we send you privately, in the form below.`,
+  `Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}, once the fix has shipped.`,
+  `A Season 2 reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts, at ${PARTS}: about 30 days apart.`,
+];
+
+export const season1Closed = {
+  summary:
+    "Season 1 took reports by email and through an encrypted form until 27 December 2026. It accepts no new reports; the ones it received are triaged under its rules.",
+  rules: [
+    "The first report of an issue is the one rewarded. Reports of the same root cause count as one.",
+    "The amount within each level depends on the impact and on the report: a test or a short program that reproduces the issue earns more than a description.",
+    `Each winner gets a one-time claim code, privately. Use it below to give or confirm your mainnet ZQ… address before ${DEADLINE}; a reward whose address was not given by then is forfeited.`,
+    `Rewards are paid automatically from block ${blocks(PAYOUT_BLOCKS[0])}. For reports received from 27 December 2026 on, a reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts, at ${PARTS}.`,
+  ],
+};
+
+export const season2Faq: [string, string][] = [
+  [
+    "When am I paid?",
+    `After the mainnet launch. Give your ZQ… address before ${DEADLINE}, about 28 days after the launch: from your account page for Season 2, with your claim code for Season 1. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}; a Season 2 reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts at ${PARTS}, about 30 days apart. A reward whose address was not given by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
+  ],
+  [
+    "Why do I need GitHub?",
+    "It is a sign-in most researchers already have, and it tells us how old the account is. We read only the public profile (the id, the login and the creation date), ask for no permissions and do not keep GitHub's token.",
+  ],
+  [
+    "Can I still report by email?",
+    `Not in Season 2. Only reports sent through this form while signed in are reviewed; mail to ${CONTACT} about a vulnerability is not.`,
+  ],
+  [
+    "Who reads my report?",
+    "Only the project, with the Season 2 key. The form encrypts the report and your payout address in your browser; the server stores the encrypted text and only the details your account page shows: component, claimed severity, tag, whether you ran it, hash and size.",
+  ],
+  [
+    "What counts as a reproduction?",
+    "A test, a short program or the exact commands that run on the season's tag and show the problem, with the output they gave you. A description alone is acknowledged, not rewarded.",
+  ],
+  [
+    "What if someone else reported it first?",
+    "The first report is the one that reached the server first; the number, hash and time on your account page show when yours did. Root causes on the known issues list count as duplicates.",
+  ],
+  [
+    "What if the season's cap runs out?",
+    `Every reward, Critical included, comes out of the cap. ${CAP_RULE} Reports that arrive after the season closes are not reviewed.`,
+  ],
+  [
+    "Can I use AI tools?",
+    "Yes. You answer for every claim in the report, and claims that do not hold count toward the three invalid reports that exclude an account.",
+  ],
+  [
+    "I was rewarded in Season 1. What do I do?",
+    `We send you a claim code privately. Use the Season 1 form on this page to give your ZQ… address before ${DEADLINE}.`,
   ],
   [
     "Can I publish my research?",
