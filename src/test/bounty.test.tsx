@@ -207,11 +207,12 @@ describe("the Season 2 page", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lists the known issues once there are any", () => {
+  it("lists the known issues once there are any", async () => {
     vi.stubGlobal("fetch", signedOut);
     knownIssues.push({ id: "KI-01", component: "Checkpoints", title: "A checkpoint with one signature is accepted", fixedIn: "5.7.0" });
     try {
       render(<BountySection preview />);
+      await screen.findByRole("link", { name: /sign in with github/i });
       const table = screen.getByRole("table", { name: "Known issues" });
       expect(within(table).getByRole("row", { name: /KI-01/ })).toHaveTextContent("A checkpoint with one signature is accepted");
     } finally {
