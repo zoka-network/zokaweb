@@ -193,6 +193,11 @@ Nada de esto está hecho: cada paso pide el OK del día.
    - `program.ts`: `SEASON.opensAt`, `closesAt` (o `null`: cuatro semanas),
      `tag`, `capZoka` (escrito como en la tabla: `"17,250"`), la lista
      `knownIssues` y `BOUNTY_PAUSED = false`.
+   - Fuera de la ventana hay dos textos que dicen «up to 50,000 ZOKA»: el
+     menú Ecosystem (`src/components/zoka/ecosystem.ts`) y el Roadmap
+     (`Roadmap.tsx`, «Open since 23 December 2026…»). Revisarlos al abrir;
+     la ventana ya muestra el monto de la season (encabezado, recuadro y
+     tabla).
 7. **`MAINNET_STATUS_URL`** queda vacía hasta que la mainnet esté en marcha
    (antes, `api.zoka.network` puede ser la del ensayo y su altura no
    sirve). Ese día: `https://api.zoka.network/status` y volver a desplegar.

@@ -31,6 +31,7 @@ import {
   seasonRewards,
   seasonStatus,
   shownSeason,
+  showsSeason2,
   steps,
   testingRules,
   type Reward,
@@ -455,7 +456,7 @@ const BountySection = ({ topic, season = shownSeason(), paused = BOUNTY_PAUSED, 
     if (topic === "report" || topic === "signin-failed") formRef.current?.scrollIntoView?.({ block: "start" });
   }, [topic]);
 
-  if (paused && !preview) return <PausedPage formRef={formRef} />;
+  if (!showsSeason2(paused, preview)) return <PausedPage formRef={formRef} />;
   const time = now ?? Date.now();
   return (
     <Season2Page

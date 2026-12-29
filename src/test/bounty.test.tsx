@@ -69,6 +69,7 @@ describe("bug bounty section", () => {
     expect(within(dialog).queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /claim the reward/i })).not.toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(/Season 2|Season 1 \(closed\)|block 20,000/);
+    expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · UP TO 50,000 ZOKA");
   });
 
   it("is linked from the Ecosystem menu, the footer and the roadmap", async () => {
@@ -207,7 +208,9 @@ describe("the Season 2 page", () => {
     expect(faq).toHaveTextContent("blocks 22,000, 43,600 and 65,200");
     expect(dialog).not.toHaveTextContent(/January|February|March|2027/);
     expect(within(dialog).queryByRole("heading", { name: "Known issues." })).not.toBeInTheDocument();
-    // No cap set yet: no Critical figure in the glance that the cap could lower.
+    // No cap set yet: no Critical figure in the eyebrow or the glance that the cap could lower.
+    expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · SEASON 2");
+    expect(dialog).not.toHaveTextContent("UP TO 50,000");
     const glance = within(dialog).getByRole("list", { name: "Season 2 at a glance" });
     expect(within(glance).getAllByRole("listitem")[0]).toHaveTextContent("Criticalwithin the season's cap");
     expect(glance).not.toHaveTextContent("50,000");
@@ -239,6 +242,26 @@ describe("the Season 2 page", () => {
       expect(within(under).getAllByRole("listitem").map((item) => item.textContent)).toEqual(season2RewardRules);
       expect(season2RewardRules[0]).toBe(CAP_RULE);
     } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("shows a preview build's cap (VITE_BOUNTY_PREVIEW_CAP) in the eyebrow, the glance and the table", async () => {
+    vi.stubGlobal("fetch", signedOut);
+    vi.stubEnv("VITE_BOUNTY_PREVIEW", "1");
+    vi.stubEnv("VITE_BOUNTY_PREVIEW_CAP", "17,250");
+    try {
+      window.history.replaceState(null, "", "/#bounty");
+      render(<Index />);
+      const dialog = await screen.findByRole("dialog", { name: /break it before anyone else does/i });
+      await within(dialog).findByRole("link", { name: /sign in with github/i });
+      expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · UP TO 17,250 ZOKA");
+      expect(within(within(dialog).getByRole("list", { name: "Season 2 at a glance" })).getAllByRole("listitem")[0]).toHaveTextContent("Critical17,250 ZOKA");
+      const table = within(dialog).getByRole("table", { name: /bug bounty rewards/i });
+      expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/^Critical17,250 ZOKA, the season's cap/);
+      expect(SEASON.capZoka).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
       vi.unstubAllGlobals();
     }
   });

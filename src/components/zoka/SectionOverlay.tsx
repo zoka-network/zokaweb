@@ -4,6 +4,7 @@ import DocsSection from "./DocsSection";
 import DownloadSection from "./DownloadSection";
 import MainnetSection from "./MainnetSection";
 import BountySection from "./BountySection";
+import { season2Headline, showsSeason2 } from "./bounty/program";
 import { EXPLORER_URL, REPO_BASE, NETWORK_REPO, WALLET_REPO, MOBILE_REPO, WEB_WALLET_REPO, FAUCET_REPO } from "./links";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, Github, Boxes, ScanLine, Hash, KeyRound } from "lucide-react";
@@ -524,7 +525,8 @@ const SectionOverlay = ({ active, topic, onClose }: Props) => {
               <a href="#docs" aria-current={active === "docs" ? "page" : undefined}>Docs</a>
             </nav>
             <div className="font-mono text-[11px] tracking-[0.4em] text-muted-foreground mb-10 uppercase animate-fade-in">
-              {data.eyebrow}
+              {/* Season 2 states its own amount: its cap may be below the program's 50,000. */}
+              {active === "bounty" && showsSeason2() ? `VIII. BUG BOUNTY · ${season2Headline()}` : data.eyebrow}
             </div>
             <Dialog.Title className="text-[clamp(2rem,5vw,4.5rem)] font-extralight leading-[1.05] tracking-[-0.03em] mb-12 animate-fade-in">
               {data.title}

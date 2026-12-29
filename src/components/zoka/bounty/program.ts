@@ -258,6 +258,19 @@ export function bountyPreview(): boolean {
   return new URLSearchParams(window.location.search).get("preview") === "season2";
 }
 
+/** The bounty window shows the Season 2 page once the program is not paused, or in a preview. */
+export function showsSeason2(paused = BOUNTY_PAUSED, preview = bountyPreview()): boolean {
+  return !paused || preview;
+}
+
+/**
+ * What the window's eyebrow says after "VIII. BUG BOUNTY" on the Season 2
+ * page: the season's Critical amount once the cap is set, no figure before.
+ */
+export function season2Headline(season: SeasonConfig = shownSeason()): string {
+  return season.capZoka ? `UP TO ${seasonAmount("Critical", season).amount} ZOKA` : "SEASON 2";
+}
+
 const blocks = (height: number) => height.toLocaleString("en-US");
 
 /** Addresses given after this mainnet block are refused, and the reward is forfeited. */
