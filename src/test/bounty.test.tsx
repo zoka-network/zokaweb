@@ -650,7 +650,7 @@ describe("from the form to the Worker, and only the season key opens it", () => 
       fireEvent.change(screen.getByLabelText(/mainnet address for the reward/i), { target: { value: ADDRESS } });
       fireEvent.click(screen.getByRole("button", { name: /claim the reward/i }));
     };
-    const { unmount } = render(<ClaimForm recipientKey={testKey.publicKey} fetcher={fetcher} />);
+    const { unmount } = render(<ClaimForm open recipientKey={testKey.publicKey} fetcher={fetcher} />);
     fireEvent.click(screen.getByLabelText(/this is my address/i));
     await claim("ZC-0000-0000-0000");
     expect(await screen.findByText("This claim code is not valid. Check it and try again.", {}, { timeout: 20000 })).toBeInTheDocument();
@@ -661,9 +661,28 @@ describe("from the form to the Worker, and only the season key opens it", () => 
     expect(await decrypt((await db.getClaim(toHex(await sha256(code))))!.payout!)).toBe(ADDRESS);
     unmount();
 
-    render(<ClaimForm recipientKey={testKey.publicKey} fetcher={fetcher} />);
+    render(<ClaimForm open recipientKey={testKey.publicKey} fetcher={fetcher} />);
     fireEvent.click(screen.getByLabelText(/this is my address/i));
     await claim(code);
     expect(await screen.findByText("This claim code was already used.", {}, { timeout: 20000 })).toBeInTheDocument();
   }, 60000);
+
+  it("keeps Season 1 claims disabled until mainnet is live", async () => {
+    const { config } = await worker();
+    config.claimsOpen = false;
+    const res = await handle(
+      new Request("https://zoka.network/api/bounty/claim", {
+        method: "POST",
+        headers: { Origin: "https://zoka.network", "Content-Type": "application/json" },
+        body: JSON.stringify({ code: "ZC-0000-0000-0000" }),
+      }),
+      config,
+    );
+    expect(res.status).toBe(503);
+    render(<ClaimForm recipientKey={testKey.publicKey} />);
+    expect(screen.getByRole("status")).toHaveTextContent(/open once mainnet is live/i);
+    expect(screen.getByLabelText(/claim code/i)).toBeDisabled();
+    expect(screen.getByLabelText(/mainnet address for the reward/i)).toBeDisabled();
+    expect(screen.getByRole("button", { name: /claim the reward/i })).toBeDisabled();
+  });
 });

@@ -134,6 +134,8 @@ export interface Config {
   /** The mainnet's height, or null when it cannot be read. */
   mainnetHeight: () => Promise<number | null>;
   payoutDeadlineHeight: number;
+  /** False (default) refuses Season 1 claims until mainnet launches and hashes.json is uploaded. */
+  claimsOpen?: boolean;
   claimPerIpHour: number;
   /** Every claim attempt that passed the proof of work waits this long. */
   claimDelayMs: number;
@@ -626,6 +628,7 @@ async function setPayout(config: Config, request: Request): Promise<Response> {
 }
 
 async function claim(config: Config, request: Request): Promise<Response> {
+  if (config.claimsOpen === false) return fail(503, "Season 1 claims open once mainnet is live");
   const parsed = await readJson(request, PAYOUT_MAX_BYTES + 2048);
   if (parsed.ok === false) return parsed.response;
   const body = parsed.value;

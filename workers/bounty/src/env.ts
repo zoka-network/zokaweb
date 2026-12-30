@@ -29,6 +29,7 @@ export interface Env {
   MAX_OPEN?: string;
   MAINNET_STATUS_URL?: string;
   PAYOUT_DEADLINE_HEIGHT?: string;
+  CLAIMS_OPEN?: string;
   CLAIM_PER_IP_HOUR?: string;
   CLAIM_DELAY_MS?: string;
 }
@@ -131,6 +132,7 @@ export function readConfig(env: Env, runtime: Runtime): { config: Config } | { m
       adminTokenSha256,
       mainnetHeight: heightReader(statusUrl, runtime),
       payoutDeadlineHeight,
+      claimsOpen: /^(1|true|yes)$/i.test((env.CLAIMS_OPEN ?? "").trim()),
       claimPerIpHour,
       claimDelayMs,
     },

@@ -15,6 +15,8 @@ export const CONTACT = "zokanetwork@proton.me";
 
 /** Flip to false to reopen the report form on zoka.network. */
 export const BOUNTY_PAUSED = true;
+/** Flip to true (and set Worker CLAIMS_OPEN = "1") once mainnet is live and hashes.json is loaded in D1. */
+export const CLAIMS_OPEN = false;
 export const BOUNTY_PAUSED_NOTICE =
   "New submissions are temporarily paused (27 December 2026) while we review existing reports and prepare release 5.6.0. Reports already received are still being triaged under the rules below.";
 
