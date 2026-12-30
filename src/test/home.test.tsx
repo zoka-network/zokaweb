@@ -84,7 +84,7 @@ describe("the home", () => {
     const text = docs.textContent ?? "";
     expect(text).toContain("stratum.testnet.pool.zoka.network:3333");
     expect(text).toMatch(/-u zqtest2… --rig-id/);
-    expect(text).toMatch(/minimum payout is 1 ZKA: a smaller credit is carried over/);
+    expect(text).toMatch(/no minimum while you mine\. If you stop, you are paid first, from 0\.1 ZKA up/);
     expect(text).toMatch(/spendable after 60 blocks/);
     expect(text).toMatch(/fee on the testnet is 0%/);
     for (const link of within(docs).getAllByRole("link", { name: "Connect page" })) {
