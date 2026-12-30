@@ -13,17 +13,17 @@
 //   GET  /api/bounty/me              the account page: quotas, reports, status
 //   POST /api/bounty/report          {challenge, nonce, meta, message, payout?}
 //   POST /api/bounty/payout          {payout}: once per account
-//   POST /api/bounty/claim           {code, payout, challenge, nonce}: Season 1
 //   GET  /api/bounty/admin/export    ?since=<ms>: everything, still encrypted
 //   POST /api/bounty/admin/status    {id, status, note}
 //   POST /api/bounty/admin/account   {github_id, banned}
-//   POST /api/bounty/admin/claims    {codes: [{codeSha256, ref, amount}]}
+//
+// Season 1 rewards are not here: rewards/ pays them, with the claim codes.
 //
 // Every POST but the admin ones must come from an allowed Origin; the admin
 // ones need the bearer token whose SHA-256 the Worker holds.
 
 import { leadingZeroBits, sha256, toHex } from "../../../src/lib/bounty-pow.ts";
-import { TAG_PATTERN, components, normalizeClaimCode, openStatuses, severities, statuses } from "../../../src/lib/bounty-meta.ts";
+import { TAG_PATTERN, components, openStatuses, severities, statuses } from "../../../src/lib/bounty-meta.ts";
 import { checkEncrypted } from "./pgp.ts";
 import { noticeMail } from "./mime.ts";
 
@@ -63,15 +63,6 @@ export interface StoredReport {
 
 export type ReportSummary = Omit<StoredReport, "message">;
 
-export interface Claim {
-  codeSha256: string;
-  /** Which Season 1 report it pays. */
-  ref: string;
-  amount: string;
-  payout: string | null;
-  claimedAt: number | null;
-}
-
 export interface Limits {
   since: number;
   perDay: number;
@@ -94,12 +85,7 @@ export interface DB {
   getReport(id: string): Promise<StoredReport | null>;
   listReports(githubId: number): Promise<ReportSummary[]>;
   setStatus(id: string, status: string, note: string): Promise<void>;
-  getClaim(codeSha256: string): Promise<Claim | null>;
-  /** Sets the claim's payout address once: false if it is claimed already, or unknown. */
-  claim(codeSha256: string, payout: string, now: number): Promise<boolean>;
-  /** Loads claim codes, leaving the ones it has alone. Returns how many were new. */
-  addClaims(claims: { codeSha256: string; ref: string; amount: string }[]): Promise<number>;
-  exportAll(since: number): Promise<{ accounts: Account[]; reports: StoredReport[]; claims: Claim[] }>;
+  exportAll(since: number): Promise<{ accounts: Account[]; reports: StoredReport[] }>;
 }
 
 export interface Config {
@@ -134,12 +120,6 @@ export interface Config {
   /** The mainnet's height, or null when it cannot be read. */
   mainnetHeight: () => Promise<number | null>;
   payoutDeadlineHeight: number;
-  /** False (default) refuses Season 1 claims until mainnet launches and hashes.json is uploaded. */
-  claimsOpen?: boolean;
-  claimPerIpHour: number;
-  /** Every claim attempt that passed the proof of work waits this long. */
-  claimDelayMs: number;
-  sleep?: (ms: number) => Promise<void>;
   /** False only for local.mjs over plain http. */
   secureCookies?: boolean;
 }
@@ -627,35 +607,6 @@ async function setPayout(config: Config, request: Request): Promise<Response> {
   return json(200, { payoutReceivedAt: iso(now) });
 }
 
-async function claim(config: Config, request: Request): Promise<Response> {
-  if (config.claimsOpen === false) return fail(503, "Season 1 claims open once mainnet is live");
-  const parsed = await readJson(request, PAYOUT_MAX_BYTES + 2048);
-  if (parsed.ok === false) return parsed.response;
-  const body = parsed.value;
-  if (typeof body.code !== "string" || typeof body.challenge !== "string" || typeof body.nonce !== "string") {
-    return fail(400, "expected code, payout, challenge and nonce");
-  }
-  const work = await checkWork(config, body.challenge, body.nonce);
-  if (work) return fail(400, "proof of work rejected", work);
-  const checked = checkPayout(config, body.payout);
-  if (checked.ok === false) return checked.response;
-  if (!(await spendChallenge(config, body.challenge))) return fail(409, "challenge already used");
-  if (!(await underLimit(config.kv, await ipKey(config, request, "claim"), config.claimPerIpHour, 7200))) {
-    return fail(429, "too many claims from this address", "try again in an hour");
-  }
-
-  // From here every answer waits the same, so codes cannot be tried quickly.
-  await (config.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))))(config.claimDelayMs);
-  if (await pastPayoutDeadline(config)) return deadlinePassed(config);
-  const code = normalizeClaimCode(body.code);
-  const found = code ? await config.db.getClaim(toHex(await sha256(code))) : null;
-  if (!found) return fail(404, "unknown claim code");
-  if (found.payout !== null) return fail(409, "this claim code was already used");
-  const now = config.now();
-  if (!(await config.db.claim(found.codeSha256, body.payout as string, now))) return fail(409, "this claim code was already used");
-  return json(200, { ref: found.ref, amount: found.amount, claimedAt: iso(now) });
-}
-
 // --- Admin --------------------------------------------------------------------
 
 export async function adminAuthorized(config: Config, request: Request): Promise<boolean> {
@@ -706,18 +657,6 @@ async function admin(config: Config, request: Request, route: string): Promise<R
     if (!(await config.db.setBanned(body.github_id, body.banned))) return fail(404, "unknown account");
     return json(200, { github_id: body.github_id, banned: body.banned });
   }
-  if (route === "/admin/claims") {
-    if (!Array.isArray(body.codes) || body.codes.length === 0 || body.codes.length > 500) return fail(400, "expected 1 to 500 codes");
-    const codes: { codeSha256: string; ref: string; amount: string }[] = [];
-    for (const item of body.codes as Record<string, unknown>[]) {
-      const { codeSha256, ref, amount } = item ?? {};
-      if (typeof codeSha256 !== "string" || !/^[0-9a-f]{64}$/.test(codeSha256)) return fail(400, "codeSha256 must be 64 lowercase hex characters");
-      if (typeof ref !== "string" || !/^[A-Za-z0-9._#:-]{1,64}$/.test(ref)) return fail(400, "ref must be a short reference");
-      if (typeof amount !== "string" || !/^[0-9][0-9,]{0,14}$/.test(amount)) return fail(400, "amount must be a number of ZOKA, such as 15,000");
-      codes.push({ codeSha256, ref, amount });
-    }
-    return json(200, { added: await config.db.addClaims(codes), sent: codes.length });
-  }
   return fail(404, "not found");
 }
 
@@ -742,7 +681,6 @@ export async function handle(request: Request, config: Config): Promise<Response
       "/logout": async () => json(200, { ok: true }, [cookie(config, SESSION_COOKIE, "", 0)]),
       "/report": () => report(config, request),
       "/payout": () => setPayout(config, request),
-      "/claim": () => claim(config, request),
     };
     if (gets[route]) return request.method === "GET" ? await gets[route]() : fail(405, "method not allowed");
     if (posts[route]) {

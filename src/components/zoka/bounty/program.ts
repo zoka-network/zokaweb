@@ -15,8 +15,6 @@ export const CONTACT = "zokanetwork@proton.me";
 
 /** Flip to false to reopen the report form on zoka.network. */
 export const BOUNTY_PAUSED = true;
-/** Flip to true (and set Worker CLAIMS_OPEN = "1") once mainnet is live and hashes.json is loaded in D1. */
-export const CLAIMS_OPEN = false;
 export const BOUNTY_PAUSED_NOTICE =
   "New submissions are temporarily paused (27 December 2026) while we review existing reports and prepare release 5.6.0. Reports already received are still being triaged under the rules below.";
 
@@ -291,9 +289,11 @@ export function bountyMenuLine(
 
 const blocks = (height: number) => height.toLocaleString("en-US");
 
-/** Addresses given after this mainnet block are refused, and the reward is forfeited. */
+/** Season 1 rewards can be claimed from this mainnet block; the service (rewards/) keeps the same one. */
+export const CLAIM_OPENS_BLOCK = 5_000;
+/** Claims and addresses given after this mainnet block are refused, and the reward is forfeited. */
 export const PAYOUT_DEADLINE_BLOCK = 20_000;
-/** Payments go out from this block; above INSTALMENTS_ABOVE, in three equal parts at these blocks. */
+/** Season 2 payments go out from this block; above INSTALMENTS_ABOVE, in three equal parts at these blocks. */
 export const PAYOUT_BLOCKS = [22_000, 43_600, 65_200] as const;
 export const INSTALMENTS_ABOVE = "3,000";
 
@@ -337,27 +337,36 @@ export const season2RewardRules: string[] = [
 
 /** When rewards are paid, Season 1 and Season 2 alike. No calendar dates: mainnet blocks. */
 export const paymentSchedule: string[] = [
-  `Every reward needs a mainnet ZQ… address given before ${DEADLINE}, about 28 days after the launch. A reward whose address was not given by then is forfeited.`,
-  `Season 2: give it once from your account page, or with a report. Season 1: use the claim code we send you privately, in the form below.`,
-  `Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}, once the fix has shipped.`,
+  `Season 1: claim your reward on this page with the code we email you, from mainnet block ${blocks(CLAIM_OPENS_BLOCK)} to block ${blocks(PAYOUT_DEADLINE_BLOCK)}. It is paid whole, minutes after you claim it.`,
+  `Season 2: give your mainnet ZQ… address once, from your account page or with a report, before ${DEADLINE}, about 28 days after the launch. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}, once the fix has shipped.`,
+  `A reward not claimed, or whose address was not given, by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
   `A Season 2 reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts, at ${PARTS}: about 30 days apart.`,
 ];
 
+/** The claim of a Season 1 reward, step by step. */
+export const claimSteps: string[] = [
+  "Make a wallet with ZSilent or ZKAPriv once the mainnet is running, and keep its 24 words safe.",
+  `From mainnet block ${blocks(CLAIM_OPENS_BLOCK)}, enter the claim code from our email and the ZQ… address of that wallet.`,
+  "Check the amount and the address, and confirm. The reward reaches your wallet in minutes.",
+];
+
+/** Said under the claim form. */
+export const CLAIM_LIMIT = `Claims close at mainnet block ${blocks(PAYOUT_DEADLINE_BLOCK)}, about 28 days after the launch. A reward not claimed by then is forfeited.`;
+
 export const season1Closed = {
   summary:
-    "Season 1 took reports by email and through an encrypted form until 27 December 2026. It accepts no new reports; the ones it received are triaged under its rules.",
+    "Season 1 took reports by email and through an encrypted form until 27 December 2026. It accepts no new reports, and its rewards are decided.",
   rules: [
     "The first report of an issue is the one rewarded. Reports of the same root cause count as one.",
     "The amount within each level depends on the impact and on the report: a test or a short program that reproduces the issue earns more than a description.",
-    `Each winner gets a one-time claim code, privately. Use it below to give or confirm your mainnet ZQ… address before ${DEADLINE}; a reward whose address was not given by then is forfeited.`,
-    `Rewards are paid automatically from block ${blocks(PAYOUT_BLOCKS[0])}. For reports received from 27 December 2026 on, a reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts, at ${PARTS}.`,
+    "Each winner gets a one-time claim code by email. The reward is paid whole, with the form above.",
   ],
 };
 
 export const season2Faq: [string, string][] = [
   [
     "When am I paid?",
-    `After the mainnet launch. Give your ZQ… address before ${DEADLINE}, about 28 days after the launch: from your account page for Season 2, with your claim code for Season 1. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}; a Season 2 reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts at ${PARTS}, about 30 days apart. A reward whose address was not given by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
+    `After the mainnet launch. A Season 1 reward is paid minutes after you claim it on this page, from block ${blocks(CLAIM_OPENS_BLOCK)} to block ${blocks(PAYOUT_DEADLINE_BLOCK)}. For Season 2, give your ZQ… address from your account page before ${DEADLINE}, about 28 days after the launch: payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}, and a reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts at ${PARTS}, about 30 days apart. A reward not claimed, or whose address was not given, by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
   ],
   [
     "Why do I need GitHub?",
@@ -389,7 +398,7 @@ export const season2Faq: [string, string][] = [
   ],
   [
     "I was rewarded in Season 1. What do I do?",
-    `We send you a claim code privately. Use the Season 1 form on this page to give your ZQ… address before ${DEADLINE}.`,
+    `We email you a claim code. Once the mainnet is running, make your wallet, and from block ${blocks(CLAIM_OPENS_BLOCK)} enter the code and your ZQ… address under "Claim your reward" on this page, before ${DEADLINE}.`,
   ],
   [
     "Can I publish my research?",

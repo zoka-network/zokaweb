@@ -32,13 +32,3 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 
 CREATE INDEX IF NOT EXISTS reports_by_account ON reports (github_id, received_at);
-
--- Season 1 rewards: one row per one-time claim code, which only its winner
--- received. The code itself is never stored, only its SHA-256.
-CREATE TABLE IF NOT EXISTS claims (
-  code_sha256 TEXT PRIMARY KEY,
-  ref TEXT NOT NULL,         -- the Season 1 report it pays
-  amount TEXT NOT NULL,      -- ZOKA, as agreed
-  payout TEXT,               -- armored OpenPGP, encrypted in the browser
-  claimed_at INTEGER
-);

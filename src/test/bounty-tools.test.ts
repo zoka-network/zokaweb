@@ -90,7 +90,7 @@ const fullReport = (title: string) =>
   );
 
 describe("exportar.mjs", () => {
-  it("downloads accounts, reports and claims still encrypted, with the admin token", async () => {
+  it("downloads accounts and reports still encrypted, with the admin token", async () => {
     const { db, fetcher } = await adminWorker();
     await db.saveAccount(1, "ada", T0 - 900 * 24 * HOUR, T0);
     await db.setPayout(1, await seal(X), T0);
@@ -99,11 +99,10 @@ describe("exportar.mjs", () => {
       { id: "ZB-AAAAAA", githubId: 1, receivedAt: T0, component: "Checkpoints", severity: "High", tag: "v5.7.0", ran: true, sha256: toHex(await sha256(message)), size: message.length, status: "received", note: "", message },
       { since: 0, perDay: 9, maxOpen: 9 },
     );
-    await db.addClaims([{ codeSha256: "c".repeat(64), ref: "S1-001", amount: "500" }]);
 
     const out = path.join(folder(), "export");
     const done = await exportar({ base: "https://zoka.network", token: ADMIN, out, fetcher });
-    expect(done).toMatchObject({ accounts: 1, reports: 1, claims: 1 });
+    expect(done).toMatchObject({ accounts: 1, reports: 1 });
     const written = readFileSync(path.join(out, "reports.json"), "utf8");
     const data = JSON.parse(written);
     expect(data.reports[0]).toMatchObject({ id: "ZB-AAAAAA", message });
@@ -152,16 +151,6 @@ describe("codigos.mjs", () => {
     expect(() => writeCodes(codes, path.join(root, "codigos-de-prueba.txt"))).toThrow("dentro de un repositorio git");
     expect(existsSync(path.join(root, "codigos-de-prueba.txt"))).toBe(false);
 
-    // The upload works on the Worker, and a code from the file claims once.
-    const { fetcher, db } = await adminWorker();
-    const answer = await fetcher("https://zoka.network/api/bounty/admin/claims", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${ADMIN}`, "Content-Type": "application/json" },
-      body: JSON.stringify(upload),
-    });
-    expect(await answer.json()).toEqual({ added: 2, sent: 2 });
-    expect(await db.getClaim(hashCode(codes[1].code.toLowerCase()))).toMatchObject({ ref: "S1-ZB-4H8TXA", amount: "500", payout: null });
-
     expect(() => makeCodes([{ ref: "bad ref", amount: "1" }])).toThrow("ref no válida");
     expect(() => makeCodes([{ ref: "S1-1", amount: "-5" }])).toThrow("monto no válido");
     expect(winnersFrom("3")).toEqual([{ ref: "S1-001", amount: "0" }, { ref: "S1-002", amount: "0" }, { ref: "S1-003", amount: "0" }]);
@@ -202,13 +191,6 @@ describe("descifrar.mjs", () => {
     for (let i = 0; i < 4; i++) await add(`ZB-C${i}C${i}C${i}`, 2, T0 + i * 5 * HOUR, await seal(fullReport(`Burst ${i}`)));
     await add("ZB-DDDDDD", 3, T0, await seal(fullReport("Sealed elsewhere"), otherKey));
     await add("ZB-EEEEEE", 3, T0 + 2 * HOUR, await seal(fullReport("Tampered")), "reproducing", "0".repeat(64));
-    await db.addClaims([
-      { codeSha256: "a".repeat(64), ref: "S1-001", amount: "15,000" },
-      { codeSha256: "b".repeat(64), ref: "S1-002", amount: "500" },
-      { codeSha256: "e".repeat(64), ref: "S1-003", amount: "3,000" },
-    ]);
-    await db.claim("a".repeat(64), await seal(X), T0);
-    await db.claim("b".repeat(64), await seal(Y), T0);
     const dir = folder();
     writeFileSync(path.join(dir, "reports.json"), JSON.stringify({ exportedAt: new Date(T0).toISOString(), since: 0, ...(await db.exportAll(0)) }));
     return dir;
@@ -223,8 +205,7 @@ describe("descifrar.mjs", () => {
       reports: 8,
       opened: 7,
       accounts: 3,
-      claims: 3,
-      payouts: 5,
+      payouts: 3,
       alerts: { samePayout: 1, overQuota: 1, missingSections: 1, sha256Mismatch: 1, undecryptable: 1, invalidPayout: 1 },
     });
     expect(JSON.stringify(counts)).not.toMatch(/Checkpoint accepted|ZQ3cbj/);
@@ -252,11 +233,6 @@ describe("descifrar.mjs", () => {
     expect(payoutHash(X)).toMatch(/^[0-9a-f]{10}$/);
     expect(first.sections.present).toEqual(expect.arrayContaining(["Title", "Reproduction", "Output", "Root cause at"]));
     expect(index.accounts.find((a: { githubId: number }) => a.githubId === 1)).toMatchObject({ payoutHash: payoutHash(X), payoutMasked: `${X.slice(0, 6)}…${X.slice(-4)}`, payoutValid: true, reports: 2 });
-    expect(index.claims).toEqual([
-      expect.objectContaining({ ref: "S1-001", amount: "15,000", payoutHash: payoutHash(X), payoutValid: true }),
-      expect.objectContaining({ ref: "S1-002", payoutHash: payoutHash(Y) }),
-      expect.objectContaining({ ref: "S1-003", payoutHash: null, claimedAt: null }),
-    ]);
     const everything = readFileSync(path.join(out, "indice.json"), "utf8") + readFileSync(path.join(out, "alertas.json"), "utf8");
     expect(everything).not.toContain(X);
     expect(everything).not.toContain(Y);
@@ -264,7 +240,7 @@ describe("descifrar.mjs", () => {
 
     const alerts = JSON.parse(readFileSync(path.join(out, "alertas.json"), "utf8"));
     expect(alerts.samePayout).toEqual([
-      { payoutHash: payoutHash(X), accounts: [{ githubId: 1, login: "ada" }, { githubId: 2, login: "bob" }], claims: ["S1-001"], severalAccounts: true },
+      { payoutHash: payoutHash(X), accounts: [{ githubId: 1, login: "ada" }, { githubId: 2, login: "bob" }] },
     ]);
     expect(alerts.overQuota).toEqual([{ githubId: 2, login: "bob", reason: "more than 3 reports within 24 hours" }]);
     expect(alerts.missingSections).toEqual([
@@ -291,7 +267,7 @@ describe("descifrar.mjs", () => {
     const script = path.join(tools, "descifrar.mjs");
     const run = spawnSync(process.execPath, [script, dir], { input: `\uFEFF${key.privateKey.replace(/\n/g, "\r\n")}`, encoding: "utf8" });
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain("7 de 8 reportes abiertos, 3 cuentas, 3 reclamos, 5 direcciones");
+    expect(run.stdout).toContain("7 de 8 reportes abiertos, 3 cuentas, 3 direcciones");
     expect(run.stdout).toContain("alertas: samePayout 1, overQuota 1, missingSections 1, sha256Mismatch 1, undecryptable 1, invalidPayout 1");
     for (const secret of ["Checkpoint accepted", "duplicate signers", "Just a description", X, Y, "PRIVATE KEY"]) {
       expect(run.stdout).not.toContain(secret);

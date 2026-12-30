@@ -23,11 +23,9 @@ que el formulario no necesita CORS.
   abiertos, tres inválidos excluyen la cuenta.
 - **Dirección de cobro una sola vez** por cuenta (con un reporte o desde la
   página de la cuenta), antes del bloque 20.000 de la mainnet.
-- **Reclamos de la Season 1:** cada ganador recibe en privado un código de
-  un solo uso (`ZC-XXXX-XXXX-XXXX`) y con él da su dirección. El Worker
-  guarda solo el SHA-256 del código.
+- **Los premios de la Season 1 no pasan por acá:** los paga `rewards/`.
 - **Admin con token** (el Worker guarda solo su SHA-256): exportar, cambiar
-  estados, excluir cuentas y cargar códigos.
+  estados y excluir cuentas.
 - Desaparecen la ruta de la Season 1 y su correo PGP/MIME.
 
 La página muestra la Season 2 recién cuando `BOUNTY_PAUSED` es `false` en
@@ -54,11 +52,9 @@ muestra los montos del programa.
 | `GET /api/bounty/me` | La cuenta: login, si puede reportar y por qué no, cupos, dirección dada o no, reportes con estado y nota. |
 | `POST /api/bounty/report` | `{challenge, nonce, meta: {component, severity, tag, ran}, message, payout?}` → `{id, sha256, receivedAt, payoutSaved?}`. |
 | `POST /api/bounty/payout` | `{payout}` cifrado: una vez por cuenta (409 si ya hay una). |
-| `POST /api/bounty/claim` | `{code, payout, challenge, nonce}` sin sesión: un código sirve una vez (409), uno equivocado da 404, y todo intento espera lo mismo (`CLAIM_DELAY_MS`). |
-| `GET /api/bounty/admin/export?since=<ms>` | Cuentas, reportes (desde `since`) y reclamos, con los textos cifrados. |
+| `GET /api/bounty/admin/export?since=<ms>` | Cuentas y reportes (desde `since`), con los textos cifrados. |
 | `POST /api/bounty/admin/status` | `{id, status, note}`. La nota la ve el investigador. |
 | `POST /api/bounty/admin/account` | `{github_id, banned}`. |
-| `POST /api/bounty/admin/claims` | `{codes: [{codeSha256, ref, amount}]}`, hasta 500; los que ya están no se tocan. |
 
 Todo POST que no sea de admin tiene que venir con `Origin` de
 `ALLOWED_ORIGINS` (403 si no). Las rutas de admin no miran el Origin pero
@@ -75,9 +71,8 @@ sacarlo de `invalid` resta uno (pero no levanta la exclusión: eso es
 El plazo de las direcciones: el Worker lee la altura de la mainnet de
 `MAINNET_STATUS_URL` (el JSON de `/status` del nodo, campo `height`,
 guardado un minuto) y desde el bloque `PAYOUT_DEADLINE_HEIGHT` (20.000)
-rechaza direcciones y reclamos. Si esa URL no responde, acepta: el script de
-pagos tiene que volver a comparar `payout_received_at` y `claimed_at` con la
-hora del bloque 20.000.
+rechaza direcciones. Si esa URL no responde, acepta: el script de
+pagos tiene que volver a comparar `payout_received_at` con la hora del bloque 20.000.
 
 Si falta algo de la configuración (la base, el KV, la OAuth App, los
 secretos o el hash del token) el Worker responde 503 a todo y anota en su
@@ -90,11 +85,9 @@ D1 `zoka-bounty` (`schema.sql`; los tiempos en milisegundos desde 1970):
 - `accounts(github_id, login, account_created_at, first_seen, invalid_count, banned, payout, payout_received_at)`
 - `reports(id, github_id, received_at, component, severity, tag, ran, sha256, size, status, note, message)`,
   con índice `(github_id, received_at)`
-- `claims(code_sha256, ref, amount, payout, claimed_at)`
 
 `payout` y `message` son mensajes OpenPGP cifrados en el navegador. Los
-límites que importan (3 por día, 10 abiertos, la dirección y el reclamo una
-sola vez) se controlan dentro de la misma sentencia que escribe, así que dos
+límites que importan (3 por día, 10 abiertos, la dirección una sola vez) se controlan dentro de la misma sentencia que escribe, así que dos
 pedidos a la vez no pasan los dos.
 
 El KV `BOUNTY` sigue con los desafíos usados y los contadores por IP (la IP
@@ -107,8 +100,7 @@ En `wrangler.toml` (`[vars]`): `RECIPIENT_KEY_IDS`, `SEASON_OPENS`,
 `SEASON_CLOSES` (milisegundos; vacío = no abierta), `SEASON_CLOSED` (`"1"` la
 cierra antes), `MIN_ACCOUNT_AGE_DAYS`, `PER_ACCOUNT_DAY`, `MAX_OPEN`,
 `GITHUB_CLIENT_ID`, `REDIRECT_URI`, `ALLOWED_ORIGINS`, `ADMIN_TOKEN_SHA256`,
-`MAINNET_STATUS_URL`, `PAYOUT_DEADLINE_HEIGHT`, `CLAIM_PER_IP_HOUR`,
-`CLAIM_DELAY_MS`, y los de antes (`FROM`, `TO`, `DIFFICULTY`, `MAX_BYTES`,
+`MAINNET_STATUS_URL`, `PAYOUT_DEADLINE_HEIGHT`, y los de antes (`FROM`, `TO`, `DIFFICULTY`, `MAX_BYTES`,
 `PER_IP_HOUR`, `DAILY_CAP`).
 
 Secretos (`npx wrangler secret put …`, nunca en un archivo):
@@ -253,7 +245,7 @@ Deja en la carpeta `texto\ZB-….txt` (cada reporte como lo escribió el
 investigador, una sección `== … ==` por campo), `indice.json` (metadatos,
 secciones presentes y faltantes, y las direcciones solo como `payoutHash` —
 los primeros 10 hex del SHA-256 — y enmascaradas) y `alertas.json` (la
-misma dirección en más de una cuenta o reclamo, cuentas pasadas de sus
+misma dirección en más de una cuenta, cuentas pasadas de sus
 límites, reportes sin las secciones obligatorias, hashes que no coinciden y
 lo que no se pudo abrir). En la consola solo aparecen cantidades. Al
 terminar, borrar la carpeta.
@@ -266,17 +258,9 @@ Invoke-RestMethod -Method Post -Uri https://zoka.network/api/bounty/admin/status
 Invoke-RestMethod -Method Post -Uri https://zoka.network/api/bounty/admin/account -Headers $h -ContentType 'application/json' -Body (@{ github_id = 12345; banned = $true } | ConvertTo-Json)
 ```
 
-Códigos de la Season 1: `ganadores.json` con `[{"ref": "S1-ZB-7K2M9Q",
-"amount": "15,000"}, …]` (sin datos privados), y
-
-```powershell
-node workers\bounty\tools\codigos.mjs C:\Zoka-triage\ganadores.json C:\Zoka-triage\codigos.txt > C:\Zoka-triage\hashes.json
-Invoke-RestMethod -Method Post -Uri https://zoka.network/api/bounty/admin/claims -Headers $h -ContentType 'application/json' -InFile C:\Zoka-triage\hashes.json
-```
-
-`codigos.txt` tiene los códigos en claro (ref, monto, código): mandar cada
-uno a su ganador en privado y borrar el archivo. Al Worker solo sube
-`hashes.json`.
+Los premios de la Season 1 no pasan por este Worker: los paga el servicio de
+[`rewards/`](../../rewards/README.md), con los códigos que hace
+`tools/codigos.mjs`.
 
 Al terminar: `Remove-Item Env:ZOKA_BOUNTY_ADMIN_TOKEN; Remove-Variable h`.
 

@@ -29,9 +29,6 @@ export interface Env {
   MAX_OPEN?: string;
   MAINNET_STATUS_URL?: string;
   PAYOUT_DEADLINE_HEIGHT?: string;
-  CLAIMS_OPEN?: string;
-  CLAIM_PER_IP_HOUR?: string;
-  CLAIM_DELAY_MS?: string;
 }
 
 export interface Runtime {
@@ -101,8 +98,6 @@ export function readConfig(env: Env, runtime: Runtime): { config: Config } | { m
   const perAccountDay = number("PER_ACCOUNT_DAY");
   const maxOpen = number("MAX_OPEN");
   const payoutDeadlineHeight = number("PAYOUT_DEADLINE_HEIGHT");
-  const claimPerIpHour = number("CLAIM_PER_IP_HOUR");
-  const claimDelayMs = number("CLAIM_DELAY_MS");
   const opens = time("SEASON_OPENS");
   const closes = time("SEASON_CLOSES");
   const statusUrl = (env.MAINNET_STATUS_URL ?? "").trim();
@@ -132,9 +127,6 @@ export function readConfig(env: Env, runtime: Runtime): { config: Config } | { m
       adminTokenSha256,
       mainnetHeight: heightReader(statusUrl, runtime),
       payoutDeadlineHeight,
-      claimsOpen: /^(1|true|yes)$/i.test((env.CLAIMS_OPEN ?? "").trim()),
-      claimPerIpHour,
-      claimDelayMs,
     },
   };
 }

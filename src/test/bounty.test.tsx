@@ -11,8 +11,10 @@ import ClaimForm from "@/components/zoka/bounty/ClaimForm";
 import { explain } from "@/components/zoka/bounty/api";
 import {
   CAP_RULE,
+  CLAIM_OPENS_BLOCK,
   KEY_ENCRYPTION_ID,
   KEY_FINGERPRINT,
+  PAYOUT_DEADLINE_BLOCK,
   SEASON,
   YEARLY_CAP,
   knownIssues,
@@ -27,7 +29,7 @@ import {
   shownSeason,
 } from "@/components/zoka/bounty/program";
 import { emptyReport, formatFingerprint, projectKey, reportText, validPayout, validate } from "@/components/zoka/bounty/report";
-import { SEASON2_HEADER, newClaimCode, parseReport, reportSections } from "@/lib/bounty-meta";
+import { SEASON2_HEADER, parseReport, reportSections } from "@/lib/bounty-meta";
 import { sha256, toHex } from "@/lib/bounty-pow";
 import { handle, type Config } from "../../workers/bounty/src/handler.ts";
 import { MemoryDB } from "../../workers/bounty/src/memory-db.ts";
@@ -68,8 +70,10 @@ describe("bug bounty section", () => {
     // The default config is the paused Season 1 page: nothing of Season 2.
     expect(within(dialog).getByRole("link", { name: "Submissions paused" })).toHaveAttribute("href", "#bounty/report");
     expect(within(dialog).queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: /claim the reward/i })).not.toBeInTheDocument();
-    expect(dialog).not.toHaveTextContent(/Season 2|Season 1 \(closed\)|block 20,000/);
+    expect(dialog).not.toHaveTextContent(/Season 2|Season 1 \(closed\)|block 22,000/);
+    // Season 1 rewards are claimed here, whatever the season.
+    expect(within(dialog).getByRole("link", { name: "Claim a Season 1 reward" })).toHaveAttribute("href", "#bounty/claim");
+    expect(within(dialog).getByRole("heading", { name: "Claim your reward." })).toBeInTheDocument();
     expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · UP TO 50,000 ZOKA");
   });
 
@@ -221,7 +225,7 @@ describe("the Season 2 page", () => {
     expect(season2Rules[0]).toMatch(/only through the form on this page, signed in with GitHub/);
     expect(rules).toHaveTextContent("If a reward is larger than what is left of the season's cap, it is paid what is left and the season closes.");
     expect(within(dialog).getByRole("heading", { name: "Season 1 (closed)." })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: /claim the reward/i })).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Claim your reward." })).toBeInTheDocument();
     const faq = within(dialog).getByText("When am I paid?").closest("details")!;
     expect(faq).toHaveTextContent("before mainnet block 20,000");
     expect(faq).toHaveTextContent("blocks 22,000, 43,600 and 65,200");
@@ -554,9 +558,6 @@ describe("from the form to the Worker, and only the season key opens it", () => 
       adminTokenSha256: toHex(await sha256(ADMIN)),
       mainnetHeight: async () => null,
       payoutDeadlineHeight: 20000,
-      claimPerIpHour: 10,
-      claimDelayMs: 0,
-      sleep: async () => {},
     };
     const login = await handle(new Request("https://zoka.network/api/bounty/login"), config);
     const state = new URL(login.headers.get("Location")!).searchParams.get("state")!;
@@ -633,56 +634,135 @@ describe("from the form to the Worker, and only the season key opens it", () => 
     expect(await decrypt((await db.getAccount(77))!.payout!)).toBe(ADDRESS);
     expect(screen.getByText("Season 2 is closed: it takes no new reports.")).toBeInTheDocument();
   }, 20000);
+});
 
-  it("claims a Season 1 reward with its code, once", async () => {
-    const { db, fetcher, config } = await worker();
-    const code = newClaimCode(crypto.getRandomValues(new Uint8Array(8)));
-    await handle(
-      new Request("https://zoka.network/api/bounty/admin/claims", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${ADMIN}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ codes: [{ codeSha256: toHex(await sha256(code)), ref: "S1-ZB-4H8TXA", amount: "3,000" }] }),
-      }),
-      config,
-    );
-    const claim = async (typed: string) => {
-      fireEvent.change(screen.getByLabelText(/claim code/i), { target: { value: typed } });
-      fireEvent.change(screen.getByLabelText(/mainnet address for the reward/i), { target: { value: ADDRESS } });
-      fireEvent.click(screen.getByRole("button", { name: /claim the reward/i }));
-    };
-    const { unmount } = render(<ClaimForm open recipientKey={testKey.publicKey} fetcher={fetcher} />);
-    fireEvent.click(screen.getByLabelText(/this is my address/i));
-    await claim("ZC-0000-0000-0000");
-    expect(await screen.findByText("This claim code is not valid. Check it and try again.", {}, { timeout: 20000 })).toBeInTheDocument();
-    await claim(code.toLowerCase());
-    expect(await screen.findByText("Claim received", {}, { timeout: 20000 })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "S1-ZB-4H8TXA" })).toBeInTheDocument();
-    expect(screen.getByText(/3,000 ZOKA goes to the address you gave, automatically from mainnet block 22,000/)).toBeInTheDocument();
-    expect(await decrypt((await db.getClaim(toHex(await sha256(code))))!.payout!)).toBe(ADDRESS);
-    unmount();
+describe("the Season 1 claim", () => {
+  const API = "https://api.test/rewards";
+  const CODE = "ZC-7K2M-9QXA-4H8T";
+  const base = { ref: "S1-07", amount: "1,750", ahead: 0, to: null, txid: null, height: null };
+  const TXID = "ab".repeat(32);
 
-    render(<ClaimForm open recipientKey={testKey.publicKey} fetcher={fetcher} />);
-    fireEvent.click(screen.getByLabelText(/this is my address/i));
-    await claim(code);
-    expect(await screen.findByText("This claim code was already used.", {}, { timeout: 20000 })).toBeInTheDocument();
-  }, 60000);
+  /** The rewards service, as rewards/rewards.py answers. */
+  function service(state = "open") {
+    const calls: { route: string; body: Record<string, string> }[] = [];
+    const now = { state, payment: { ...base, status: "open" } as Record<string, unknown>, refuse: null as null | [number, object], down: false };
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (now.down) throw new TypeError("offline");
+      const route = String(input).replace(API, "");
+      if (route === "/status") return Response.json({ state: now.state, height: 5100, opens_at: 5000, closes_at: 20000 });
+      const body = JSON.parse(String(init?.body));
+      calls.push({ route, body });
+      if (now.refuse) return Response.json(now.refuse[1], { status: now.refuse[0] });
+      if (route === "/claim") now.payment = { ...base, status: "queued", ahead: 2, to: "ZQ3cbjBp…vroH3" };
+      return Response.json(now.payment.status === "open" ? { ...now.payment, short_address: ADDRESS } : now.payment);
+    }) as typeof fetch;
+    return { now, calls, fetcher };
+  }
+  const fill = async (code: string, address = ADDRESS) => {
+    await waitFor(() => expect(screen.getByLabelText(/claim code/i)).toBeEnabled());
+    fireEvent.change(screen.getByLabelText(/claim code/i), { target: { value: code } });
+    fireEvent.change(screen.getByLabelText(/your mainnet address/i), { target: { value: address } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  };
 
-  it("keeps Season 1 claims disabled until mainnet is live", async () => {
-    const { config } = await worker();
-    config.claimsOpen = false;
-    const res = await handle(
-      new Request("https://zoka.network/api/bounty/claim", {
-        method: "POST",
-        headers: { Origin: "https://zoka.network", "Content-Type": "application/json" },
-        body: JSON.stringify({ code: "ZC-0000-0000-0000" }),
-      }),
-      config,
-    );
-    expect(res.status).toBe(503);
-    render(<ClaimForm recipientKey={testKey.publicKey} />);
-    expect(screen.getByRole("status")).toHaveTextContent(/open once mainnet is live/i);
-    expect(screen.getByLabelText(/claim code/i)).toBeDisabled();
-    expect(screen.getByLabelText(/mainnet address for the reward/i)).toBeDisabled();
-    expect(screen.getByRole("button", { name: /claim the reward/i })).toBeDisabled();
+  it("shows the amount and the address, pays on confirmation and follows the payment", async () => {
+    const { now, calls, fetcher } = service();
+    render(<ClaimForm live api={API} fetcher={fetcher} followMs={20} />);
+    await fill(CODE.toLowerCase().replace(/-/g, " "));
+    expect(await screen.findByRole("heading", { name: "1,750 ZOKA" })).toBeInTheDocument();
+    expect(screen.getByText(ADDRESS)).toBeInTheDocument();
+    expect(calls).toEqual([{ route: "/check", body: { code: CODE, address: ADDRESS } }]);
+    fireEvent.click(screen.getByRole("button", { name: "Claim 1,750 ZOKA" }));
+    expect(await screen.findByText(/in line, with 2 before it/)).toBeInTheDocument();
+    expect(calls.filter((c) => c.route === "/claim")).toEqual([{ route: "/claim", body: { code: CODE, address: ADDRESS } }]);
+    now.payment = { ...base, status: "sent", to: "ZQ3cbjBp…vroH3", txid: TXID, height: 5102 };
+    expect(await screen.findByText(/In mainnet block 5,102/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /see it in the explorer/i })).toHaveAttribute("href", `https://explorer.zoka.network/tx/${TXID}`);
+    // A failed look changes nothing.
+    now.down = true;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(screen.getByText(/In mainnet block 5,102/)).toBeInTheDocument();
+    now.down = false;
+    now.payment = { ...now.payment, status: "paid" };
+    expect(await screen.findByText("Paid")).toBeInTheDocument();
+    const looks = calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(calls).toHaveLength(looks);
+    expect(calls.filter((c) => c.route === "/claim")).toHaveLength(1);
+  });
+
+  it("shows the payment of a code already used, without claiming again", async () => {
+    const { now, calls, fetcher } = service();
+    now.payment = { ...base, status: "paid", to: "ZQ3cbjBp…vroH3", txid: TXID, height: 5102 };
+    render(<ClaimForm live api={API} fetcher={fetcher} />);
+    await fill(CODE, "");
+    expect(await screen.findByText("Paid")).toBeInTheDocument();
+    expect(calls.map((c) => c.route)).toEqual(["/check"]);
+  });
+
+  it("says what is wrong next to its field, and keeps what was typed", async () => {
+    const { now, calls, fetcher } = service();
+    render(<ClaimForm live api={API} fetcher={fetcher} />);
+    await fill("not a code");
+    expect(await screen.findByText("A claim code looks like ZC-XXXX-XXXX-XXXX.")).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+    now.refuse = [404, { error: "This claim code is not valid. Check it and try again.", field: "code" }];
+    await fill(CODE);
+    expect(await screen.findByText("This claim code is not valid. Check it and try again.")).toBeInTheDocument();
+    now.refuse = [400, { error: "That is an exchange deposit address. Use the address of your own wallet.", field: "address" }];
+    await fill(CODE);
+    expect(await screen.findByText(/exchange deposit address/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/your mainnet address/i)).toHaveValue(ADDRESS);
+    now.down = true;
+    await fill(CODE);
+    expect(await screen.findByText(/Your code is still good/)).toBeInTheDocument();
+  });
+
+  it("lets a lost answer be tried again with the same code", async () => {
+    const { now, fetcher } = service();
+    render(<ClaimForm live api={API} fetcher={fetcher} />);
+    await fill(CODE);
+    const claim = await screen.findByRole("button", { name: "Claim 1,750 ZOKA" });
+    now.down = true;
+    fireEvent.click(claim);
+    expect(await screen.findByText(/Your code is still good/)).toBeInTheDocument();
+    now.down = false;
+    fireEvent.click(claim);
+    expect(await screen.findByText("Claim accepted")).toBeInTheDocument();
+  });
+
+  it("is disabled outside its window, except to see a payment once claims are closed", async () => {
+    for (const [state, text] of [["before", /open at mainnet block 5,000/], ["paused", /paused for a moment/], ["odd", /cannot be reached/]] as const) {
+      const { fetcher } = service(state);
+      const { unmount } = render(<ClaimForm live api={API} fetcher={fetcher} />);
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+      expect(screen.getByLabelText(/claim code/i)).toBeDisabled();
+      unmount();
+    }
+    const { fetcher } = service("closed");
+    render(<ClaimForm live api={API} fetcher={fetcher} />);
+    expect(await screen.findByRole("button", { name: "See my payment" })).toBeEnabled();
+    expect(screen.queryByLabelText(/your mainnet address/i)).not.toBeInTheDocument();
+  });
+
+  it("asks nothing before the mainnet, on the page as it is published", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    window.history.replaceState(null, "", "/#bounty/claim");
+    render(<Index />);
+    const dialog = await screen.findByRole("dialog", { name: /break it before anyone else does/i });
+    const section = within(dialog).getByRole("heading", { name: "Claim your reward." }).parentElement!;
+    expect(section).toHaveTextContent("Claims open at mainnet block 5,000");
+    expect(section).toHaveTextContent("Claims close at mainnet block 20,000");
+    expect(within(section).getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/rewards"))).toHaveLength(0);
+    vi.unstubAllGlobals();
+  });
+
+  it("has the same window as the service", () => {
+    const service = readFileSync(path.join(root, "rewards/rewards.py"), "utf8").replace(/_(?=\d)/g, "");
+    expect(service).toMatch(new RegExp(`opens_at: int = ${CLAIM_OPENS_BLOCK}\\b`));
+    expect(service).toMatch(new RegExp(`closes_at: int = ${PAYOUT_DEADLINE_BLOCK}\\b`));
   });
 });

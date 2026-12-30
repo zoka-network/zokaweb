@@ -114,8 +114,6 @@ const config = {
   adminTokenSha256: createHash("sha256").update(adminToken).digest("hex"),
   mainnetHeight: mainnetHeightReader(setting("MAINNET_STATUS_URL") ?? "", (input, init) => fetch(input, init), () => Date.now()),
   payoutDeadlineHeight: Number(setting("PAYOUT_DEADLINE_HEIGHT")),
-  claimPerIpHour: Number(setting("CLAIM_PER_IP_HOUR")),
-  claimDelayMs: Number(setting("CLAIM_DELAY_MS")),
   secureCookies: false,
 };
 

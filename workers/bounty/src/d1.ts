@@ -3,11 +3,11 @@
 // node:sqlite.
 //
 // The limits that matter (reports a day, open reports, a payout address or
-// a claim set once) are checked inside the statement that writes, so two
+// a payout set once) are checked inside the statement that writes, so two
 // requests at the same time cannot both get through.
 
 import { openStatuses } from "../../../src/lib/bounty-meta.ts";
-import type { Account, Claim, DB, Limits, ReportSummary, StoredReport } from "./handler.ts";
+import type { Account, DB, Limits, ReportSummary, StoredReport } from "./handler.ts";
 
 export interface D1Statement {
   bind(...values: unknown[]): D1Statement;
@@ -52,14 +52,6 @@ const summary = (row: Row): ReportSummary => ({
 });
 
 const report = (row: Row): StoredReport => ({ ...summary(row), message: String(row.message) });
-
-const claim = (row: Row): Claim => ({
-  codeSha256: String(row.code_sha256),
-  ref: String(row.ref),
-  amount: String(row.amount),
-  payout: orNull(row.payout) as string | null,
-  claimedAt: row.claimed_at === null || row.claimed_at === undefined ? null : num(row.claimed_at),
-});
 
 const SUMMARY_COLUMNS = "id, github_id, received_at, component, severity, tag, ran, sha256, size, status, note";
 
@@ -147,27 +139,12 @@ export function d1Database(d1: D1Like): DB {
     async setStatus(id, status, note) {
       await changes("UPDATE reports SET status = ?, note = ? WHERE id = ?", status, note, id);
     },
-    async getClaim(codeSha256) {
-      const row = await one("SELECT * FROM claims WHERE code_sha256 = ?", codeSha256);
-      return row ? claim(row) : null;
-    },
-    async claim(codeSha256, payout, now) {
-      return (await changes("UPDATE claims SET payout = ?, claimed_at = ? WHERE code_sha256 = ? AND payout IS NULL", payout, now, codeSha256)) === 1;
-    },
-    async addClaims(claims) {
-      let added = 0;
-      for (const { codeSha256, ref, amount } of claims) {
-        added += await changes("INSERT INTO claims (code_sha256, ref, amount) VALUES (?, ?, ?) ON CONFLICT (code_sha256) DO NOTHING", codeSha256, ref, amount);
-      }
-      return added;
-    },
     async exportAll(since) {
-      const [accounts, reports, claims] = await Promise.all([
+      const [accounts, reports] = await Promise.all([
         all("SELECT * FROM accounts ORDER BY first_seen"),
         all("SELECT * FROM reports WHERE received_at >= ? ORDER BY received_at", since),
-        all("SELECT * FROM claims ORDER BY ref"),
       ]);
-      return { accounts: accounts.map(account), reports: reports.map(report), claims: claims.map(claim) };
+      return { accounts: accounts.map(account), reports: reports.map(report) };
     },
   };
 }

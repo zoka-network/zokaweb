@@ -1,5 +1,5 @@
-// Downloads everything the bug bounty Worker keeps (accounts, reports and
-// Season 1 claims), still encrypted, to <folder>/reports.json. Nothing in it
+// Downloads everything the bug bounty Worker keeps (accounts and reports),
+// still encrypted, to <folder>/reports.json. Nothing in it
 // can be read without the season's private key: descifrar.mjs opens it.
 //
 //   $env:ZOKA_BOUNTY_ADMIN_TOKEN = <the admin token>
@@ -32,13 +32,13 @@ export async function exportar({ base, token, out, since = 0, fetcher = fetch })
     throw new Error(`el Worker respondió ${response.status}${typeof answer.error === "string" ? ` (${answer.error})` : ""}`);
   }
   const data = await response.json();
-  if (!Array.isArray(data.accounts) || !Array.isArray(data.reports) || !Array.isArray(data.claims)) {
-    throw new Error("la respuesta no tiene accounts, reports y claims");
+  if (!Array.isArray(data.accounts) || !Array.isArray(data.reports)) {
+    throw new Error("la respuesta no tiene accounts y reports");
   }
   mkdirSync(out, { recursive: true });
   const file = join(out, "reports.json");
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, { mode: 0o600 });
-  return { file, accounts: data.accounts.length, reports: data.reports.length, claims: data.claims.length };
+  return { file, accounts: data.accounts.length, reports: data.reports.length };
 }
 
 async function main(argv) {
@@ -56,7 +56,7 @@ async function main(argv) {
   }
   try {
     const done = await exportar({ base, token: process.env.ZOKA_BOUNTY_ADMIN_TOKEN ?? "", out: resolve(out), since });
-    console.log(`${done.file}: ${done.accounts} cuentas, ${done.reports} reportes, ${done.claims} reclamos (todo cifrado)`);
+    console.log(`${done.file}: ${done.accounts} cuentas, ${done.reports} reportes (todo cifrado)`);
     return 0;
   } catch (error) {
     console.error(`no se pudo exportar: ${error instanceof Error ? error.message : String(error)}`);

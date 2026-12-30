@@ -5,6 +5,7 @@ import ClaimForm from "./bounty/ClaimForm";
 import {
   BOUNTY_PAUSED,
   BOUNTY_PAUSED_NOTICE,
+  CLAIM_LIMIT,
   DISCLOSURE_DAYS,
   FIRST_REPLY,
   REVIEW_SCOPE,
@@ -12,6 +13,7 @@ import {
   SECURITY_POLICY,
   YEARLY_CAP,
   bountyPreview,
+  claimSteps,
   faq,
   hallOfFame,
   inScope,
@@ -42,7 +44,8 @@ import { MAINNET_EXPLORER_HOST, MAINNET_EXPLORER_URL } from "./links";
 import { MAINNET_LIVE } from "./network";
 import "./bounty.css";
 
-// The bug bounty window (#bounty, and #bounty/report opens it at the form).
+// The bug bounty window (#bounty; #bounty/report opens it at the form and
+// #bounty/claim at the Season 1 claim).
 // Everything it states comes from bounty/program.ts, which says what
 // SECURITY.md in the node repository says.
 //
@@ -121,9 +124,9 @@ const OpenPayments = () => (
   <section aria-labelledby="bounty-open">
     <h3 id="bounty-open" className="section-heading">Every payment, in the open.</h3>
     <p className="mb-6">
-      Rewards leave the Community treasury wallet, one of the three wallets of the premine. Its full view key is
-      public, so the Treasury page of the explorer shows what it holds and every coin that leaves it, rewards
-      included.
+      Rewards come out of the Community treasury wallet, one of the three wallets of the premine. Its full view key is
+      public, so the Treasury page of the explorer shows what it holds and every coin that leaves it. Season 1's total
+      leaves it once, to a small rewards wallet that pays each claim automatically.
     </p>
     <div className="bounty-two">
       <div className="bounty-panel">
@@ -189,8 +192,24 @@ const Questions = ({ items }: { items: [string, string][] }) => (
   </section>
 );
 
-/** Season 1, paused: the page as it has been since 27 December 2026. */
-const PausedPage = ({ formRef }: { formRef: RefObject<HTMLElement> }) => (
+/** Season 1 winners claim here (#bounty/claim), in both versions of the page. */
+const ClaimReward = ({ claimRef }: { claimRef: RefObject<HTMLElement> }) => (
+  <section id="claim" ref={claimRef} aria-labelledby="bounty-claim" className="scroll-mt-24">
+    <h3 id="bounty-claim" className="section-heading">Claim your reward.</h3>
+    <p className="mb-6">For the people whose Season 1 reports were rewarded, with the claim code we emailed them.</p>
+    <ol className="guide-steps bounty-steps mb-8">{claimSteps.map((step) => <li key={step}>{step}</li>)}</ol>
+    <ClaimForm />
+    <p className="bounty-hint mt-6">{CLAIM_LIMIT}</p>
+  </section>
+);
+
+interface PageRefs {
+  formRef: RefObject<HTMLElement>;
+  claimRef: RefObject<HTMLElement>;
+}
+
+/** Season 1, paused since 27 December 2026. */
+const PausedPage = ({ formRef, claimRef }: PageRefs) => (
   <div className="space-y-16">
     <div className="tech-intro">
       <p className="text-xl leading-relaxed text-foreground">
@@ -212,6 +231,7 @@ const PausedPage = ({ formRef }: { formRef: RefObject<HTMLElement> }) => (
 
     <div className="bounty-cta">
       <a className="bounty-submit" href="#bounty/report">Submissions paused</a>
+      <a className="text-link" href="#bounty/claim">Claim a Season 1 reward</a>
       <External href={SECURITY_POLICY}>The same rules on GitHub</External>
     </div>
 
@@ -260,6 +280,8 @@ const PausedPage = ({ formRef }: { formRef: RefObject<HTMLElement> }) => (
     <OpenPayments />
     <HallOfFame />
 
+    <ClaimReward claimRef={claimRef} />
+
     <section id="report" ref={formRef} aria-labelledby="bounty-report" className="scroll-mt-24">
       <h3 id="bounty-report" className="section-heading">Report a vulnerability.</h3>
       <div className="bounty-panel bounty-empty" role="status">
@@ -298,8 +320,7 @@ function glanceSeason(season: SeasonConfig, status: SeasonStatus): string {
   return season.opensAt ? `from ${day.format(Date.parse(season.opensAt))}` : "4 weeks";
 }
 
-interface Season2Props {
-  formRef: RefObject<HTMLElement>;
+interface Season2Props extends PageRefs {
   season: SeasonConfig;
   status: SeasonStatus;
   formOpen: boolean;
@@ -307,7 +328,7 @@ interface Season2Props {
   signinFailed: boolean;
 }
 
-const Season2Page = ({ formRef, season, status, formOpen, preview, signinFailed }: Season2Props) => {
+const Season2Page = ({ formRef, claimRef, season, status, formOpen, preview, signinFailed }: Season2Props) => {
   const closes = seasonCloses(season);
   const facts: [string, ReactNode][] = [
     ["Opens", season.opensAt ? at(Date.parse(season.opensAt)) : "When the Season 1 fixes are released"],
@@ -342,6 +363,7 @@ const Season2Page = ({ formRef, season, status, formOpen, preview, signinFailed 
         <a className="bounty-submit" href="#bounty/report">
           {formOpen ? "Report a vulnerability" : status === "closed" ? "Season 2 is closed" : "Season 2 opens soon"}
         </a>
+        <a className="text-link" href="#bounty/claim">Claim a Season 1 reward</a>
         <External href={SECURITY_POLICY}>The same rules on GitHub</External>
       </div>
 
@@ -428,12 +450,12 @@ const Season2Page = ({ formRef, season, status, formOpen, preview, signinFailed 
         <BountyAccount formOpen={formOpen} status={status} signinFailed={signinFailed} />
       </section>
 
+      <ClaimReward claimRef={claimRef} />
+
       <section aria-labelledby="bounty-season1">
         <h3 id="bounty-season1" className="section-heading">Season 1 (closed).</h3>
         <p className="mb-6">{season1Closed.summary}</p>
-        <ul className="bounty-list mb-8">{season1Closed.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-        <h4 className="bounty-subheading">Claim a Season 1 reward.</h4>
-        <ClaimForm />
+        <ul className="bounty-list">{season1Closed.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
       </section>
 
       <Questions items={season2Faq} />
@@ -452,15 +474,18 @@ interface Props {
 
 const BountySection = ({ topic, season = shownSeason(), paused = BOUNTY_PAUSED, preview = bountyPreview(), now }: Props) => {
   const formRef = useRef<HTMLElement>(null);
+  const claimRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (topic === "report" || topic === "signin-failed") formRef.current?.scrollIntoView?.({ block: "start" });
+    if (topic === "claim") claimRef.current?.scrollIntoView?.({ block: "start" });
   }, [topic]);
 
-  if (!showsSeason2(paused, preview)) return <PausedPage formRef={formRef} />;
+  if (!showsSeason2(paused, preview)) return <PausedPage formRef={formRef} claimRef={claimRef} />;
   const time = now ?? Date.now();
   return (
     <Season2Page
       formRef={formRef}
+      claimRef={claimRef}
       season={season}
       status={seasonStatus(season, time)}
       formOpen={preview || seasonOpen(season, time, paused)}

@@ -1,8 +1,8 @@
 // Makes the one-time claim codes of Season 1: one per winner, sent to each
 // privately. The plain codes go to a file for the maintainer (never inside
 // a git repository, never overwritten); the output is only the JSON with
-// their SHA-256 for POST /api/bounty/admin/claims. The Worker never sees a
-// code until its winner types it.
+// their SHA-256, which `rewards.py load` takes. The rewards service never
+// sees a code until its winner types it.
 //
 //   node workers/bounty/tools/codigos.mjs <ganadores.json | cantidad> <archivo-de-codigos> > hashes.json
 //
@@ -80,7 +80,7 @@ function main(argv) {
     const winners = winnersFrom(source);
     const upload = writeCodes(makeCodes(winners), resolve(file));
     console.log(JSON.stringify(upload, null, 2));
-    console.error(`${upload.codes.length} códigos en ${resolve(file)}; arriba, solo sus hashes para /admin/claims`);
+    console.error(`${upload.codes.length} códigos en ${resolve(file)}; arriba, solo sus hashes para rewards.py load`);
     if (winners.some((w) => w.amount === "0")) console.error("los montos quedaron en 0: completalos en el JSON antes de subirlo");
     return 0;
   } catch (error) {

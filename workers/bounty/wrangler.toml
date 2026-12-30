@@ -65,7 +65,3 @@ ADMIN_TOKEN_SHA256 = "PENDING-sha256-of-the-admin-token"
 # (antes esa API puede ser la del ensayo).
 MAINNET_STATUS_URL = ""
 PAYOUT_DEADLINE_HEIGHT = "20000"
-# Season 1 claims stay disabled until mainnet is live and hashes.json is uploaded (set "1" to open).
-CLAIMS_OPEN = ""
-CLAIM_PER_IP_HOUR = "10"
-CLAIM_DELAY_MS = "750"

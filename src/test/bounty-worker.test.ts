@@ -116,7 +116,6 @@ function fakeGitHub(users: Map<string, GitHubUser>) {
 function setup(overrides: Partial<Config> = {}, db: DB = new MemoryDB()) {
   const clock = { now: START };
   const mails: string[] = [];
-  const sleeps: number[] = [];
   const users = new Map<string, GitHubUser>([
     ["old", { id: 1001, login: "ada", created_at: "2019-03-01T10:00:00Z" }],
     ["second", { id: 1002, login: "grace-h", created_at: "2018-05-01T10:00:00Z" }],
@@ -146,12 +145,9 @@ function setup(overrides: Partial<Config> = {}, db: DB = new MemoryDB()) {
     adminTokenSha256: "",
     mainnetHeight: async () => height.value,
     payoutDeadlineHeight: 20000,
-    claimPerIpHour: 10,
-    claimDelayMs: 750,
-    sleep: async (ms) => void sleeps.push(ms),
     ...overrides,
   };
-  return { config, clock, mails, sleeps, github, height, db: config.db };
+  return { config, clock, mails, github, height, db: config.db };
 }
 
 async function withAdmin<T extends { config: Config }>(made: T): Promise<T> {
@@ -461,7 +457,7 @@ describe("Season 2 reports", () => {
     const { config } = setup();
     const { cookie } = await signIn(config);
     for (const origin of [null, "https://evil.example", "http://zoka.network", "https://zoka.network.evil.example"]) {
-      for (const route of ["report", "payout", "claim", "logout"]) {
+      for (const route of ["report", "payout", "logout"]) {
         const response = await handle(req(`/api/bounty/${route}`, { method: "POST", cookie, body: {}, origin }), config);
         expect(response.status).toBe(403);
         expect((await response.json()).error).toBe("origin not allowed");
@@ -595,47 +591,10 @@ describe("Season 1 claims", () => {
     expect(normalizeClaimCode("ZC-0000-0000-000U")).toBeNull();
   });
 
-  it("takes the address once per code, with the proof of work, and waits the same for every attempt", async () => {
+  it("are not taken by the Worker: the rewards service pays them", async () => {
     const made = await withAdmin(setup());
-    const { config, sleeps, db, height } = made;
-    const code = newClaimCode(crypto.getRandomValues(new Uint8Array(8)));
-    const codeSha256 = toHex(await sha256(code));
-    const load = await admin(config, "claims", { codes: [{ codeSha256, ref: "S1-ZB-7K2M9Q", amount: "15,000" }] });
-    expect(await load.json()).toEqual({ added: 1, sent: 1 });
-    expect(await (await admin(config, "claims", { codes: [{ codeSha256, ref: "S1-ZB-7K2M9Q", amount: "15,000" }] })).json()).toEqual({ added: 0, sent: 1 });
-
-    const claim = async (body: Record<string, unknown>, options: Options = {}) =>
-      handle(req("/api/bounty/claim", { method: "POST", body: { ...(await challengeFor(config)), payout: sealedPayout, ...body }, ...options }), config);
-
-    expect((await handle(req("/api/bounty/claim", { method: "POST", body: { code, payout: sealedPayout, challenge: "v1.x", nonce: "1" } }), config)).status).toBe(400);
-    expect((await claim({ code, payout: "ZQ in the clear" })).status).toBe(422);
-    expect(sleeps).toHaveLength(0);
-
-    const wrong = await claim({ code: "ZC-0000-0000-0000" });
-    expect(wrong.status).toBe(404);
-    expect((await claim({ code: "not a code" })).status).toBe(404);
-    height.value = 20000;
-    expect((await claim({ code })).status).toBe(403);
-    height.value = 100;
-    const ok = await claim({ code: code.toLowerCase().replace(/-/g, "") });
-    expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ ref: "S1-ZB-7K2M9Q", amount: "15,000", claimedAt: new Date(START).toISOString() });
-    const twice = await claim({ code, payout: await seal("ZQ another") });
-    expect(twice.status).toBe(409);
-    expect(sleeps).toEqual([750, 750, 750, 750, 750]);
-
-    const stored = await db.getClaim(codeSha256);
-    expect(stored).toMatchObject({ payout: sealedPayout, claimedAt: START });
-    expect(JSON.stringify(await db.exportAll(0))).not.toContain(code);
-  });
-
-  it("limits claims per address", async () => {
-    const { config } = setup({ claimPerIpHour: 2 });
-    const claim = async () =>
-      handle(req("/api/bounty/claim", { method: "POST", body: { ...(await challengeFor(config)), code: "ZC-0000-0000-0000", payout: sealedPayout } }), config);
-    expect((await claim()).status).toBe(404);
-    expect((await claim()).status).toBe(404);
-    expect((await claim()).status).toBe(429);
+    expect((await handle(req("/api/bounty/claim", { method: "POST", body: { code: "ZC-0000-0000-0000" } }), made.config)).status).toBe(404);
+    expect((await admin(made.config, "claims", { codes: [] })).status).toBe(404);
   });
 });
 
@@ -657,14 +616,13 @@ describe("the admin routes", () => {
     expect(equal("abc", "abcd")).toBe(false);
   });
 
-  it("export accounts, reports and claims with their ciphertexts", async () => {
+  it("export accounts and reports with their ciphertexts", async () => {
     const made = await withAdmin(setup());
     const { config, clock } = made;
     const { cookie } = await signIn(config);
     const first = await (await sendReport(config, cookie, { payout: sealedPayout })).json();
     clock.now += 1000;
     const second = await (await sendReport(config, cookie)).json();
-    await admin(config, "claims", { codes: [{ codeSha256: "a".repeat(64), ref: "S1-1", amount: "500" }] });
 
     const all = await (await admin(config, "export")).json();
     expect(all.accounts).toEqual([
@@ -672,7 +630,6 @@ describe("the admin routes", () => {
     ]);
     expect(all.reports.map((r: { id: string }) => r.id)).toEqual([first.id, second.id]);
     expect(all.reports[0]).toMatchObject({ message: sealedReport, sha256: first.sha256, githubId: 1001, tag: "v5.6.1" });
-    expect(all.claims).toEqual([{ codeSha256: "a".repeat(64), ref: "S1-1", amount: "500", payout: null, claimedAt: null }]);
     const later = await (await admin(config, `export?since=${START + 1}`)).json();
     expect(later.reports.map((r: { id: string }) => r.id)).toEqual([second.id]);
     expect((await admin(config, "export?since=yesterday")).status).toBe(400);
@@ -751,18 +708,10 @@ describe("the Worker's storage", () => {
       expect(await db.setBanned(7, false)).toBe(true);
       expect(await db.setBanned(99, true)).toBe(false);
 
-      expect(await db.addClaims([{ codeSha256: "b".repeat(64), ref: "S1-2", amount: "3,000" }, { codeSha256: "a".repeat(64), ref: "S1-1", amount: "500" }])).toBe(2);
-      expect(await db.addClaims([{ codeSha256: "a".repeat(64), ref: "S1-other", amount: "1" }])).toBe(0);
-      expect(await db.claim("a".repeat(64), "sealed-claim", 8000)).toBe(true);
-      expect(await db.claim("a".repeat(64), "again", 9000)).toBe(false);
-      expect(await db.claim("c".repeat(64), "unknown", 9000)).toBe(false);
-      expect(await db.getClaim("a".repeat(64))).toEqual({ codeSha256: "a".repeat(64), ref: "S1-1", amount: "500", payout: "sealed-claim", claimedAt: 8000 });
-
       const exported = await db.exportAll(10_000);
       expect(exported.accounts.map((a) => a.githubId)).toEqual([7]);
       expect(exported.reports.map((r) => r.id)).toEqual(["ZB-BBBBBB", "ZB-CCCCCC", "ZB-DDDDDD"]);
       expect(exported.reports[0].message).toBe("msg-ZB-BBBBBB");
-      expect(exported.claims.map((c) => c.ref)).toEqual(["S1-1", "S1-2"]);
     });
 
     it("serves a whole season through the handler", async () => {

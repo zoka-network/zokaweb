@@ -2,14 +2,13 @@
 // what d1.ts does with SQL, and the tests run the same checks on both.
 
 import { openStatuses } from "../../../src/lib/bounty-meta.ts";
-import type { Account, Claim, DB, Limits, ReportSummary, StoredReport } from "./handler.ts";
+import type { Account, DB, Limits, ReportSummary, StoredReport } from "./handler.ts";
 
 const isOpen = (status: string) => (openStatuses as readonly string[]).includes(status);
 
 export class MemoryDB implements DB {
   accounts = new Map<number, Account>();
   reports = new Map<string, StoredReport>();
-  claims = new Map<string, Claim>();
 
   async getAccount(githubId: number) {
     const account = this.accounts.get(githubId);
@@ -95,34 +94,10 @@ export class MemoryDB implements DB {
     report.note = note;
   }
 
-  async getClaim(codeSha256: string) {
-    const claim = this.claims.get(codeSha256);
-    return claim ? { ...claim } : null;
-  }
-
-  async claim(codeSha256: string, payout: string, now: number) {
-    const claim = this.claims.get(codeSha256);
-    if (!claim || claim.payout !== null) return false;
-    claim.payout = payout;
-    claim.claimedAt = now;
-    return true;
-  }
-
-  async addClaims(claims: { codeSha256: string; ref: string; amount: string }[]) {
-    let added = 0;
-    for (const { codeSha256, ref, amount } of claims) {
-      if (this.claims.has(codeSha256)) continue;
-      this.claims.set(codeSha256, { codeSha256, ref, amount, payout: null, claimedAt: null });
-      added++;
-    }
-    return added;
-  }
-
   async exportAll(since: number) {
     return {
       accounts: [...this.accounts.values()].sort((a, b) => a.firstSeen - b.firstSeen).map((a) => ({ ...a })),
       reports: [...this.reports.values()].filter((r) => r.receivedAt >= since).sort((a, b) => a.receivedAt - b.receivedAt).map((r) => ({ ...r })),
-      claims: [...this.claims.values()].sort((a, b) => a.ref.localeCompare(b.ref)).map((c) => ({ ...c })),
     };
   }
 }

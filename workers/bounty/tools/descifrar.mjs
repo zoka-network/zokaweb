@@ -9,10 +9,10 @@
 // It writes, in the output folder (the export folder by default, never
 // inside a git repository):
 //   texto/<id>.txt  each report as the researcher wrote it
-//   indice.json     reports, accounts and claims with their metadata; payout
+//   indice.json     reports and accounts with their metadata; payout
 //                   addresses only as payoutHash (the first 10 hex of the
 //                   SHA-256 of the address) and masked
-//   alertas.json    the same address on more than one account or claim,
+//   alertas.json    the same address on more than one account,
 //                   accounts over their limits, reports missing required
 //                   sections, hashes that do not match, what did not open
 // The console only gets counts: nothing decrypted is ever printed.
@@ -69,9 +69,9 @@ export async function descifrar({ armoredKey, passphrase, input, output = input,
 
   const alerts = { samePayout: [], overQuota: [], missingSections: [], sha256Mismatch: [], undecryptable: [], invalidPayout: [] };
   const holders = new Map();
-  const hold = (hash, kind, who) => {
-    if (!holders.has(hash)) holders.set(hash, { payoutHash: hash, accounts: [], claims: [] });
-    holders.get(hash)[kind].push(who);
+  const hold = (hash, who) => {
+    if (!holders.has(hash)) holders.set(hash, { payoutHash: hash, accounts: [] });
+    holders.get(hash).accounts.push(who);
   };
   const payoutOf = async (armored, kind, ref) => {
     if (!armored) return { payoutHash: null, payoutMasked: null, payoutValid: null };
@@ -90,7 +90,7 @@ export async function descifrar({ armoredKey, passphrase, input, output = input,
   const accounts = [];
   for (const account of data.accounts) {
     const payout = await payoutOf(account.payout, "account payout", account.githubId);
-    if (payout.payoutHash) hold(payout.payoutHash, "accounts", { githubId: account.githubId, login: account.login });
+    if (payout.payoutHash) hold(payout.payoutHash, { githubId: account.githubId, login: account.login });
     const own = data.reports.filter((r) => r.githubId === account.githubId);
     accounts.push({
       githubId: account.githubId,
@@ -110,13 +110,6 @@ export async function descifrar({ armoredKey, passphrase, input, output = input,
     if (burst) alerts.overQuota.push({ githubId: account.githubId, login: account.login, reason: `more than ${perDay} reports within 24 hours` });
     const openNow = own.filter((r) => openStatuses.includes(r.status)).length;
     if (openNow > maxOpen) alerts.overQuota.push({ githubId: account.githubId, login: account.login, reason: `${openNow} reports open, more than ${maxOpen}` });
-  }
-
-  const claims = [];
-  for (const claim of data.claims) {
-    const payout = await payoutOf(claim.payout, "claim", claim.ref);
-    if (payout.payoutHash) hold(payout.payoutHash, "claims", claim.ref);
-    claims.push({ ref: claim.ref, amount: claim.amount, codeSha256: String(claim.codeSha256).slice(0, 12), claimedAt: iso(claim.claimedAt), ...payout });
   }
 
   mkdirSync(join(out, "texto"), { recursive: true });
@@ -169,18 +162,17 @@ export async function descifrar({ armoredKey, passphrase, input, output = input,
   }
 
   for (const group of holders.values()) {
-    if (group.accounts.length + group.claims.length > 1) alerts.samePayout.push({ ...group, severalAccounts: group.accounts.length > 1 });
+    if (group.accounts.length > 1) alerts.samePayout.push(group);
   }
 
-  writeFileSync(join(out, "indice.json"), `${JSON.stringify({ exportedAt: data.exportedAt ?? null, reports, accounts, claims }, null, 2)}\n`, { mode: 0o600 });
+  writeFileSync(join(out, "indice.json"), `${JSON.stringify({ exportedAt: data.exportedAt ?? null, reports, accounts }, null, 2)}\n`, { mode: 0o600 });
   writeFileSync(join(out, "alertas.json"), `${JSON.stringify(alerts, null, 2)}\n`, { mode: 0o600 });
   return {
     output: out,
     reports: data.reports.length,
     opened,
     accounts: accounts.length,
-    payouts: accounts.filter((a) => a.payoutHash).length + claims.filter((c) => c.payoutHash).length,
-    claims: claims.length,
+    payouts: accounts.filter((a) => a.payoutHash).length,
     alerts: Object.fromEntries(Object.entries(alerts).map(([name, list]) => [name, list.length])),
   };
 }
@@ -201,7 +193,7 @@ async function main(argv) {
     const done = await descifrar({ armoredKey, passphrase: process.env.ZOKA_BOUNTY_KEY_PASSPHRASE, input, output: output ?? input });
     armoredKey = "";
     const alerts = Object.entries(done.alerts).map(([name, count]) => `${name} ${count}`).join(", ");
-    console.log(`${done.output}: ${done.opened} de ${done.reports} reportes abiertos, ${done.accounts} cuentas, ${done.claims} reclamos, ${done.payouts} direcciones`);
+    console.log(`${done.output}: ${done.opened} de ${done.reports} reportes abiertos, ${done.accounts} cuentas, ${done.payouts} direcciones`);
     console.log(`alertas: ${alerts}`);
     return 0;
   } catch (error) {
