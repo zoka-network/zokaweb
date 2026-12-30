@@ -2,8 +2,9 @@
 
 ## Zero Knowledge by Default, with Post-Quantum Cryptography — Version 3.0 (Mainnet Parameters)
 
-**Status:** Revised on 23 December 2026 against the source code (node 5.5.0). This version
-fixes the parameters of **Zoka Quantic Mainnet** (section 2.1). After its genesis they change
+**Status:** Revised on 23 December 2026 against the source code (node 5.5.0); the pool's
+payout rule, on 29 December (node 5.6.3). This version fixes the parameters of
+**Zoka Quantic Mainnet** (section 2.1). After its genesis they change
 only through network upgrades at an announced height, tried on the testnet first. Two values
 are set on launch day and published with the release that carries them: the hash of block 1
 and the opening time. **Zoka Quantic**
@@ -658,9 +659,10 @@ chain since its block 1.
 
 **The official pool.** Since 18 December 2026 the team runs a pool on the testnet, at
 testnet-pool.zoka.network: a node whose Stratum counts each miner's shares (PPLNS with a
-credit account). Every block it finds pays its miners in its own coinbase, up to 16 outputs,
-with a minimum payout of 1 coin; a smaller credit is carried over to a later block. The pool
-never holds its miners' coins. Its fee is 0% on the testnet and 1% on the mainnet, paid in
+credit account). Every block it finds pays each miner, in its own coinbase, what it is owed
+(its credit plus its part of that block), the largest first, up to 16 outputs. Whoever does
+not fit is paid in a later block, and a miner that stops is paid first, from 0.1 coins up.
+The pool never holds its miners' coins. Its fee is 0% on the testnet and 1% on the mainnet, paid in
 the same coinbase to a wallet of the pool whose view key is published. A miner logs in with
 its short address and names each machine with `--rig-id` or the password.
 
