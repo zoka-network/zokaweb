@@ -122,8 +122,170 @@ export const payoutRules: string[] = [
   "Breaking the rules for testing, using an issue against other people's funds or publishing it before the fix rules out the reward.",
 ];
 
-/** Rewards paid, with the reporter's consent, once each fix is public. */
-export const hallOfFame: { name: string; title: string; severity: Reward["severity"]; amount: string; date: string }[] = [];
+/** The Season 1 results, as published in the Docs repository. */
+export const SEASON1_RESULTS = "https://github.com/zoka-network/Docs/blob/main/Zoka_Quantic_Bug_Bounty_Season_1_EN.pdf";
+export const SEASON1_TOTAL = "35,750";
+
+export interface Finding {
+  title: string;
+  severity: Reward["severity"];
+  fixedIn: string;
+}
+
+/**
+ * The Season 1 winners. A name appears only when the person asked to be
+ * credited; `null` is shown as Anonymous.
+ */
+export const hallOfFame: { name: string | null; findings: Finding[]; amount: string }[] = [
+  {
+    name: "Froogies",
+    amount: "15,000",
+    findings: [
+      { title: "Resent block could erase a spent-coin record", severity: "High", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "Akbar",
+    amount: "4,000",
+    findings: [
+      { title: "False balance on ZKAPriv from a learned peer", severity: "Medium", fixedIn: "ZKAPriv 4.2.8" },
+      { title: "Orphaned deposit finalized early (watch-only RPC)", severity: "Low", fixedIn: "Node 5.6.0" },
+      { title: "Uncertain send in web wallet released reservation", severity: "Low", fixedIn: "Web wallet" },
+    ],
+  },
+  {
+    name: null,
+    amount: "4,000",
+    findings: [
+      { title: "Block header validation gap", severity: "Medium", fixedIn: "Node 5.6.0" },
+      { title: "Fake peer height stalled mining and checkpoints", severity: "Low", fixedIn: "Node 5.6.0" },
+      { title: "ZSilent dropped Tor mode on restart", severity: "Low", fixedIn: "ZSilent 5.6.0" },
+    ],
+  },
+  {
+    name: null,
+    amount: "3,000",
+    findings: [
+      { title: "Pending payment reservation lost on chain rewind", severity: "Medium", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "fio",
+    amount: "1,750",
+    findings: [
+      { title: "Node stall via P2P permits taken before body read", severity: "Medium", fixedIn: "Node 5.6.0 / 5.6.2" },
+      { title: "Wallet restore omitted additional addresses", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "zec3on",
+    amount: "1,750",
+    findings: [
+      { title: "Pool payout advance diverted across miners", severity: "Medium", fixedIn: "Node 5.6.3" },
+      { title: "Payment link could swap recipient on PIN screen", severity: "Low", fixedIn: "ZKAPriv 4.2.5" },
+    ],
+  },
+  {
+    name: "Fachruz Rizal",
+    amount: "1,500",
+    findings: [
+      { title: "Wrong recovery phrase during ZSilent wallet setup", severity: "Medium", fixedIn: "ZSilent 5.6.0" },
+    ],
+  },
+  {
+    name: "Indrajuni",
+    amount: "750",
+    findings: [
+      { title: "Exhaustible pool registry and idle Stratum links", severity: "Low", fixedIn: "Node 5.6.0" },
+      { title: "Release verifier succeeded with zero files checked", severity: "Low", fixedIn: "Node 5.6.0" },
+      { title: "Exported view key covered only one address", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "achmadr",
+    amount: "500",
+    findings: [
+      { title: "Chain pruning deleted latest signed checkpoint", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "nóir",
+    amount: "500",
+    findings: [
+      { title: "Ledger edge case (mitigated operationally at launch)", severity: "Low", fixedIn: "Launch runbook" },
+    ],
+  },
+  {
+    name: null,
+    amount: "500",
+    findings: [
+      { title: "CLI typo printed the full view key", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: null,
+    amount: "500",
+    findings: [
+      { title: "Tagged self-payments miscounted", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "ferinode",
+    amount: "250",
+    findings: [
+      { title: "Tiny dust outputs blocked consolidation", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: "bagusmaulana1337",
+    amount: "250",
+    findings: [
+      { title: "Costly block stats and fetch queries", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: null,
+    amount: "250",
+    findings: [
+      { title: "Invalid-body block re-verified under lock on resend", severity: "Low", fixedIn: "Node 5.6.3" },
+    ],
+  },
+  {
+    name: null,
+    amount: "250",
+    findings: [
+      { title: "One authority key could evict honest partials", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: null,
+    amount: "250",
+    findings: [
+      { title: "Decimal comma changed amount in web wallet", severity: "Low", fixedIn: "Web wallet" },
+    ],
+  },
+  {
+    name: null,
+    amount: "250",
+    findings: [
+      { title: "Double-pay risk on ZKAPriv after rejected relay", severity: "Low", fixedIn: "ZKAPriv 4.2.5" },
+    ],
+  },
+  {
+    name: null,
+    amount: "250",
+    findings: [
+      { title: "Fresh pool first block paid idle connections", severity: "Low", fixedIn: "Node 5.6.0" },
+    ],
+  },
+  {
+    name: null,
+    amount: "250",
+    findings: [
+      { title: "Stream-transport token shared across Tor peers", severity: "Low", fixedIn: "Node 5.6.2 / ZKAPriv 4.2.8" },
+    ],
+  },
+];
 
 export const faq: [string, string][] = [
   [

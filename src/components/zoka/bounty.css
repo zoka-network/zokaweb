@@ -95,6 +95,12 @@
 .mn-table.bounty-reports td:last-child { width: 28%; }
 .mn-table.bounty-reports .bounty-status { color: #f2abd0; white-space: nowrap; }
 .bounty-hash { display: block; margin-top: 4px; font-size: 10px !important; font-weight: 400; color: #77777e !important; }
+.mn-table.bounty-fame tbody th { width: 24%; overflow-wrap: anywhere; }
+.mn-table.bounty-fame tbody th.bounty-anonymous { font-weight: 300; color: #8b8b92; }
+.mn-table.bounty-fame ul { display: grid; gap: 10px; }
+.mn-table.bounty-fame li span { display: block; font-size: 12px; color: #8b8b92; }
+.mn-table.bounty-fame td:last-child { width: 18%; padding-right: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #f2abd0; }
+.mn-table.bounty-fame thead th:last-child { padding-right: 0; text-align: right; }
 .mn-table.bounty-known tbody th { width: auto; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
 
 /* Questions */
@@ -115,6 +121,8 @@
   .bounty-summary div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .mn-table.bounty-table tbody th, .mn-table.bounty-table td.bounty-amount, .mn-table.bounty-table td:last-child { width: auto; }
   .bounty-submit { width: 100%; }
+  .mn-table.bounty-fame tbody th, .mn-table.bounty-fame td:last-child { width: auto; text-align: left; }
+  .mn-table.bounty-fame td::before { content: none; }
   .mn-table.bounty-reports tbody th, .mn-table.bounty-reports td:last-child { width: auto; }
   .bounty-account-head .bounty-button { margin-left: -2px; }
 }

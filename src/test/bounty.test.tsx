@@ -17,6 +17,7 @@ import {
   PAYOUT_DEADLINE_BLOCK,
   SEASON,
   YEARLY_CAP,
+  hallOfFame,
   knownIssues,
   rewards,
   season2RewardRules,
@@ -58,7 +59,13 @@ describe("bug bounty section", () => {
     expect(rows[1]).toMatch(/^High15,000 ZOKA/);
     expect(rows[2]).toMatch(/^Medium3,000 ZOKA/);
     expect(rows[3]).toMatch(/^Low500 ZOKA/);
-    expect(dialog).toHaveTextContent("No rewards paid yet.");
+    const winners = within(within(dialog).getByRole("table", { name: "Season 1 winners" })).getAllByRole("row").slice(1);
+    expect(winners).toHaveLength(20);
+    expect(winners[0]).toHaveTextContent(/^Froogies.*High · Node 5\.6\.0.*15,000 ZOKA$/);
+    expect(winners.filter((row) => row.textContent!.startsWith("Anonymous"))).toHaveLength(10);
+    expect(hallOfFame.flatMap((winner) => winner.findings)).toHaveLength(28);
+    expect(hallOfFame.reduce((sum, winner) => sum + Number(winner.amount.replace(",", "")), 0)).toBe(35_750);
+    expect(dialog).toHaveTextContent("20 winners, 28 findings and 35,750 ZOKA in rewards");
     expect(dialog).toHaveTextContent("200,000 ZOKA in total, 20% of the Community wallet's 1,000,000");
     expect(within(dialog).getByRole("link", { name: /the same rules on github/i })).toHaveAttribute(
       "href",

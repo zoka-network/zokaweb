@@ -9,6 +9,8 @@ import {
   DISCLOSURE_DAYS,
   FIRST_REPLY,
   REVIEW_SCOPE,
+  SEASON1_RESULTS,
+  SEASON1_TOTAL,
   SAFE_HARBOR,
   SECURITY_POLICY,
   YEARLY_CAP,
@@ -150,31 +152,38 @@ const OpenPayments = () => (
 const HallOfFame = () => (
   <section aria-labelledby="bounty-fame">
     <h3 id="bounty-fame" className="section-heading">Hall of fame.</h3>
-    {hallOfFame.length === 0 ? (
-      <div className="bounty-panel bounty-empty">
-        <p>No rewards paid yet.</p>
-        <p className="bounty-hint">
-          Each reward is listed here once its fix is public, with the reporter's name or as anonymous, as they
-          choose.
-        </p>
-      </div>
-    ) : (
-      <div className="mn-card">
-        <table className="mn-table">
-          <caption className="sr-only">Rewards paid</caption>
-          <thead><tr><th scope="col">Reporter</th><th scope="col">Issue</th><th scope="col">Reward</th></tr></thead>
-          <tbody>
-            {hallOfFame.map((entry) => (
-              <tr key={`${entry.name}-${entry.title}`}>
-                <th scope="row">{entry.name}</th>
-                <td data-label="Issue">{entry.title} · {entry.severity} · {entry.date}</td>
-                <td data-label="Reward">{entry.amount} ZOKA</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )}
+    <p className="mb-6">
+      Season 1: {hallOfFame.length} winners, {hallOfFame.reduce((sum, winner) => sum + winner.findings.length, 0)} findings
+      and {SEASON1_TOTAL} ZOKA in rewards, paid on the mainnet when each winner claims. A name appears only when its
+      owner asked for it.
+    </p>
+    <div className="mn-card">
+      <table className="mn-table bounty-fame">
+        <caption className="sr-only">Season 1 winners</caption>
+        <thead><tr><th scope="col">Researcher</th><th scope="col">Findings</th><th scope="col">Reward</th></tr></thead>
+        <tbody>
+          {hallOfFame.map((winner) => (
+            <tr key={winner.findings[0].title}>
+              <th scope="row" className={winner.name ? undefined : "bounty-anonymous"}>{winner.name ?? "Anonymous"}</th>
+              <td>
+                <ul>
+                  {winner.findings.map((finding) => (
+                    <li key={finding.title}>
+                      {finding.title}
+                      <span>{finding.severity} · {finding.fixedIn}</span>
+                    </li>
+                  ))}
+                </ul>
+              </td>
+              <td>{winner.amount} ZOKA</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p className="mt-6">
+      <External href={SEASON1_RESULTS}>The Season 1 results (PDF)</External>
+    </p>
   </section>
 );
 
