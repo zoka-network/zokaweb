@@ -1,2 +1,4 @@
 # Cloudflare Pages lee este archivo tal cual: siempre con LF.
 public/_redirects text eol=lf
+# Corren en el VPS 1: con CRLF ni bash ni systemd los leen.
+rewards/** text eol=lf
