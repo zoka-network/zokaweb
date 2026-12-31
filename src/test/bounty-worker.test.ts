@@ -774,7 +774,9 @@ describe("the Worker's configuration", () => {
   const runtime = { send: async () => {}, fetch: (async () => new Response()) as unknown as typeof fetch, now: () => START };
 
   it("refuses to serve until the OAuth App, the admin token and the secrets are set", () => {
-    const read = readConfig({ ...vars(), DB: sqliteD1(), BOUNTY: new MemoryKV() }, runtime);
+    // A placeholder counts as missing. The file itself loses them one by one as each piece is created.
+    const pending = { GITHUB_CLIENT_ID: "PENDING-create-the-oauth-app", ADMIN_TOKEN_SHA256: "PENDING-sha256-of-the-admin-token" };
+    const read = readConfig({ ...vars(), ...pending, DB: sqliteD1(), BOUNTY: new MemoryKV() }, runtime);
     expect("missing" in read && read.missing.sort()).toEqual(["ADMIN_TOKEN_SHA256", "BOUNTY_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"]);
     const bare = readConfig({}, runtime);
     expect("missing" in bare && bare.missing).toEqual(expect.arrayContaining(["DB", "BOUNTY", "REDIRECT_URI", "ALLOWED_ORIGINS", "RECIPIENT_KEY_IDS"]));

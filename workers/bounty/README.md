@@ -147,7 +147,9 @@ ahí no se puede leer nada sin la privada.
 
 ## El día de publicar
 
-Nada de esto está hecho: cada paso pide el OK del día.
+Hecho el 31/12/2026: la base y sus tablas (pasos 2 y 3), `BOUNTY_SECRET` (ya
+estaba, de la Season 1), el token de admin (5) y las fechas (6). Faltan la
+OAuth App con su secreto (1 y 4), desplegar y probar con una cuenta real.
 
 1. **OAuth App de GitHub** (la crea el usuario, en la organización
    `zoka-network` → Settings → Developer settings → OAuth Apps → New OAuth

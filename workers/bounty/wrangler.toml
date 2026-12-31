@@ -25,12 +25,12 @@ destination_address = "zokanetwork@proton.me"
 binding = "BOUNTY"
 id = "cbcd10d2824b404cacf05362d4b64b0a"
 
-# Cuentas, reportes y reclamos de la Season 1 (schema.sql). El id sale de
-# `npx wrangler d1 create zoka-bounty` el día de publicar.
+# Cuentas y reportes (schema.sql). Creada el 31/12/2026 con
+# `npx wrangler d1 create zoka-bounty`, en la región ENAM.
 [[d1_databases]]
 binding = "DB"
 database_name = "zoka-bounty"
-database_id = "PENDING-create-at-publish"
+database_id = "3c2e1cb3-16dc-4629-a368-9c16ef23ac85"
 
 [vars]
 # El remitente que ya usa el Worker de las alertas (zoka-alertas).
@@ -63,7 +63,7 @@ GITHUB_CLIENT_ID = "PENDING-create-the-oauth-app"
 REDIRECT_URI = "https://zoka.network/api/bounty/callback"
 ALLOWED_ORIGINS = "https://zoka.network,https://www.zoka.network"
 # SHA-256 del token de admin (el token queda en la PC, nunca acá).
-ADMIN_TOKEN_SHA256 = "PENDING-sha256-of-the-admin-token"
+ADMIN_TOKEN_SHA256 = "82b612d1a84c31191721421f66365857223a4f4e595f3ac76cf1bebda288eeea"
 # Plazo de las direcciones de cobro: el bloque 20.000 de la mainnet. La
 # altura sale de la API pública del nodo; vacío = sin control. Poner
 # https://api.zoka.network/status recién cuando la mainnet esté en marcha

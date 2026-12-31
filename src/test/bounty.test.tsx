@@ -584,7 +584,9 @@ function fill() {
 describe("from the form to the Worker, and only the season key opens it", () => {
   let testKey: { publicKey: string; privateKey: string; keyId: string };
   beforeAll(async () => {
-    const made = await openpgp.generateKey({ type: "curve25519", userIDs: [{ email: "test@example.invalid" }], format: "armored" });
+    // Dated before the fixed clock of these tests: a key made "today" would be from its future.
+    const date = new Date(BEFORE - 86_400_000);
+    const made = await openpgp.generateKey({ type: "curve25519", userIDs: [{ email: "test@example.invalid" }], date, format: "armored" });
     const parsed = await openpgp.readKey({ armoredKey: made.publicKey });
     testKey = { publicKey: made.publicKey, privateKey: made.privateKey, keyId: (await parsed.getEncryptionKey()).getKeyID().toHex() };
   });
