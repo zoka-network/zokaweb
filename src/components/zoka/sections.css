@@ -15,6 +15,9 @@
 .quantic-video { position: relative; z-index: 1; width: 100%; }
 /* Screen blending drops the video's black, so the glass halo shows behind it. */
 .quantic-video video { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; mix-blend-mode: screen; mask-image: radial-gradient(ellipse, #000 53%, transparent 73%); }
+/* The section window's ✕ stays put while the text scrolls: the same black glass as the round buttons keeps it readable over the words. */
+.section-close { border: 1px solid #3f3f46; border-radius: 50%; color: #d4d4d8; background: #000000d9; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 10px 28px #00000080, inset 0 1px 0 #ffffff12; transition: color .3s ease, border-color .3s ease; }
+.section-close:hover { color: #fff; border-color: #52525b; }
 .section-navigation { display: flex; gap: 27px; padding-bottom: 25px; margin-bottom: 30px; border-bottom: 1px solid #27232a; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
 .section-navigation a { color: #97939d; padding: 8px 0; }
 .section-navigation a:hover, .section-navigation [aria-current] { color: #f2abd0; }

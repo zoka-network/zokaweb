@@ -509,7 +509,7 @@ const SectionOverlay = ({ active, topic, onClose }: Props) => {
 
       <Dialog.Close asChild>
       <button
-        className="absolute top-6 right-6 md:top-8 md:right-10 z-10 w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+        className="section-close absolute top-6 right-6 md:top-8 md:right-10 z-10 w-10 h-10 flex items-center justify-center"
         aria-label="Close"
       >
         <X className="w-5 h-5" />
