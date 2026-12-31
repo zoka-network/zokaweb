@@ -95,7 +95,7 @@ const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
  * and 1, as Crockford's alphabet says. Returns null when it is not a code.
  */
 export function normalizeClaimCode(input: string): string | null {
-  let body = input.toUpperCase().replace(/[\s-]/g, "");
+  let body = input.toUpperCase().replace(/[^0-9A-Z]/g, "");
   if (body.startsWith("ZC")) body = body.slice(2);
   body = body.replace(/O/g, "0").replace(/[IL]/g, "1");
   if (body.length !== 12 || ![...body].every((c) => CROCKFORD.includes(c))) return null;

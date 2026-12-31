@@ -617,6 +617,8 @@ describe("Season 1 claims", () => {
     expect(random).toMatch(/^ZC-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
     expect(normalizeClaimCode(random.toLowerCase().replace(/-/g, " "))).toBe(random);
     expect(normalizeClaimCode("zc-o1il-0000-0000")).toBe("ZC-0111-0000-0000");
+    // As a mail or a chat may hand it over: other dashes, characters nobody sees, the end of the sentence.
+    for (const mark of ["\u2010", "\u2011", "\u2013", "\u2212", "\u00a0", "\u200b"]) expect(normalizeClaimCode(`\u200b${random.replace(/-/g, mark)}.`)).toBe(random);
     expect(normalizeClaimCode("ZC-0000-0000-000")).toBeNull();
     expect(normalizeClaimCode("ZC-0000-0000-000U")).toBeNull();
   });

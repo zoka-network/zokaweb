@@ -44,6 +44,8 @@ from typing import Callable, Optional
 ATOMS = 1_000_000
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 ADDRESS = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{40,3000}$")
+# Blanks, and the characters nobody sees that a copied address may carry.
+UNSEEN = re.compile("[\\s\u200b-\u200f\u2060\ufeff]")
 REF = re.compile(r"^[A-Za-z0-9._#:-]{1,64}$")
 MAX_BODY = 8192
 # Read of a body too big before it is refused, and the seconds a body may take.
@@ -80,7 +82,7 @@ def format_zoka(atoms: int) -> str:
 
 def normalize_code(text: str) -> Optional[str]:
     """`ZC-XXXX-XXXX-XXXX`, as src/lib/bounty-meta.ts writes it, or None."""
-    body = re.sub(r"[\s-]", "", str(text).upper())
+    body = re.sub(r"[^0-9A-Z]", "", str(text).upper())
     if body.startswith("ZC"):
         body = body[2:]
     body = body.replace("O", "0").replace("I", "1").replace("L", "1")
@@ -660,7 +662,7 @@ def make_handler(app: App):
                 }.get(state["state"], "Claims are not available right now. Your code is still good: try again later.")
                 return self.refuse(503 if state["state"] in ("paused", "unavailable") else 403, text)
             address = body.get("address")
-            address = address.strip() if isinstance(address, str) else ""
+            address = UNSEEN.sub("", address) if isinstance(address, str) else ""
             if not ADDRESS.match(address):
                 return self.refuse(400, "Paste your wallet's mainnet address. It starts with ZQ.", "address")
             if not app.checks.acquire(timeout=ADDRESS_CHECK_SECONDS):

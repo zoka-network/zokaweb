@@ -711,11 +711,11 @@ describe("the Season 1 claim", () => {
   /** The rewards service, as rewards/rewards.py answers. */
   function service(state = "open") {
     const calls: { route: string; body: Record<string, string> }[] = [];
-    const now = { state, payment: { ...base, status: "open" } as Record<string, unknown>, refuse: null as null | [number, object], down: false };
+    const now = { state, closes: 20000, payment: { ...base, status: "open" } as Record<string, unknown>, refuse: null as null | [number, object], down: false };
     const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (now.down) throw new TypeError("offline");
       const route = String(input).replace(API, "");
-      if (route === "/status") return Response.json({ state: now.state, height: 5100, opens_at: 5000, closes_at: 20000 });
+      if (route === "/status") return Response.json({ state: now.state, height: 5100, opens_at: 5000, closes_at: now.closes });
       const body = JSON.parse(String(init?.body));
       calls.push({ route, body });
       if (now.refuse) return Response.json(now.refuse[1], { status: now.refuse[0] });
@@ -806,9 +806,11 @@ describe("the Season 1 claim", () => {
       expect(screen.getByLabelText(/claim code/i)).toBeDisabled();
       unmount();
     }
-    const { fetcher } = service("closed");
+    const { now, fetcher } = service("closed");
+    now.closes = 25000;
     render(<ClaimForm live api={API} fetcher={fetcher} />);
     expect(await screen.findByRole("button", { name: "See my payment" })).toBeEnabled();
+    expect(screen.getByText(/Claims closed at mainnet block 25,000/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/your mainnet address/i)).not.toBeInTheDocument();
   });
 

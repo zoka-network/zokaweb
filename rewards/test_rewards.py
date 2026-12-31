@@ -96,6 +96,8 @@ class Base(unittest.TestCase):
 class StoreTest(Base):
     def test_codes_read_as_the_site_writes_them(self):
         self.assertEqual(r.normalize_code(" zc 0i23-4567 89ab"), "ZC-0123-4567-89AB")
+        for mark in "\u2010\u2011\u2013\u2212\u00a0\u200b":
+            self.assertEqual(r.normalize_code(f"\u200bZC-0123-4567-89AB.".replace("-", mark)), "ZC-0123-4567-89AB")
         for bad in ("", "ZC-0123-4567-89A", "ZC-0123-4567-89AU", "ZC-0123-4567-89ABC"):
             self.assertIsNone(r.normalize_code(bad))
 
@@ -294,6 +296,7 @@ class HttpTest(Base):
         self.resolved = (SHORT, FULL)
 
         def resolve(config, wallet, text):
+            self.asked = text
             if isinstance(self.resolved, Exception):
                 raise self.resolved
             return self.resolved
@@ -319,8 +322,9 @@ class HttpTest(Base):
             return exc.code, json.loads(exc.read()), exc.headers
 
     def test_check_then_claim_then_follow(self):
-        body = {"code": CODE.lower(), "address": f" {SHORT} "}
+        body = {"code": CODE.lower(), "address": f" {SHORT[:9]}\n\u200b{SHORT[9:]} "}
         status, answer, headers = self.ask("check", body)
+        self.assertEqual(self.asked, SHORT)
         self.assertEqual((status, answer["amount"], answer["short_address"], answer["status"]), (200, "15,000", SHORT, "open"))
         self.assertEqual(headers["Access-Control-Allow-Origin"], "https://zoka.network")
         self.assertEqual(self.status(), "open")

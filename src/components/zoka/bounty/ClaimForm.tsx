@@ -17,6 +17,9 @@ const FOLLOW_MS = 20_000;
 const WAIT_MS = 60_000;
 
 type Window = "loading" | "before" | "open" | "closed" | "paused" | "unavailable";
+/** The window of the program's rules, until the service tells its own. */
+interface Chain { height: number | null; opens: number; closes: number }
+const RULES: Chain = { height: null, opens: CLAIM_OPENS_BLOCK, closes: PAYOUT_DEADLINE_BLOCK };
 interface Payment {
   ref: string;
   amount: string;
@@ -61,17 +64,19 @@ async function ask(send: typeof fetch, url: string, body: unknown): Promise<Paym
   return answer as unknown as Payment;
 }
 
-const NOTICE: Record<Exclude<Window, "open" | "loading">, string> = {
-  before: `Claims open at mainnet block ${blocks(CLAIM_OPENS_BLOCK)}, about a week after the launch. Keep your code: it works once, and nobody from Zoka will ask you for it.`,
-  closed: `Claims closed at mainnet block ${blocks(PAYOUT_DEADLINE_BLOCK)}. A code already used still shows its payment.`,
-  paused: "Claims are paused for a moment. Your code is still good: try again later.",
-  unavailable: OFFLINE,
+const NOTICE: Record<Exclude<Window, "open" | "loading">, (chain: Chain) => string> = {
+  before: ({ opens, height }) =>
+    `Claims open at mainnet block ${blocks(opens)}, about a week after the launch. Keep your code: it works once, and nobody from Zoka will ask you for it.${
+      height === null ? "" : ` The chain is at block ${blocks(height)} now; this form opens by itself.`}`,
+  closed: ({ closes }) => `Claims closed at mainnet block ${blocks(closes)}. A code already used still shows its payment.`,
+  paused: () => "Claims are paused for a moment. Your code is still good: try again later.",
+  unavailable: () => OFFLINE,
 };
 
 const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs = FOLLOW_MS, waitMs = WAIT_MS }: Props) => {
   const uid = useId();
   const [state, setState] = useState<Window>(live ? "loading" : "before");
-  const [height, setHeight] = useState<number | null>(null);
+  const [chain, setChain] = useState(RULES);
   const [code, setCode] = useState("");
   const [address, setAddress] = useState("");
   const [errors, setErrors] = useState<{ code?: string; address?: string }>({});
@@ -94,7 +99,7 @@ const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs =
           const known = ["before", "open", "closed", "paused"].includes(answer?.state);
           if (!current) return;
           setState(known ? answer.state : "unavailable");
-          setHeight(typeof answer?.height === "number" ? answer.height : null);
+          setChain({ height: answer?.height ?? null, opens: answer?.opens_at ?? RULES.opens, closes: answer?.closes_at ?? RULES.closes });
         })
         .catch(() => current && setState("unavailable"));
     look();
@@ -214,8 +219,7 @@ const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs =
     <form className="bounty-card bounty-claim" onSubmit={check} noValidate aria-busy={busy || state === "loading"}>
       {state !== "open" && (
         <p className="bounty-hint" role="status">
-          {state === "loading" ? "Asking the rewards service…" : NOTICE[state]}
-          {state === "before" && height !== null && ` The chain is at block ${blocks(height)} now; this form opens by itself.`}
+          {state === "loading" ? "Asking the rewards service…" : NOTICE[state](chain)}
         </p>
       )}
       <div className="bounty-grid">
