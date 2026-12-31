@@ -2,6 +2,7 @@ import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import BountyAccount from "./bounty/BountyAccount";
 import ClaimForm from "./bounty/ClaimForm";
+import { dateTime, dayMonth } from "./bounty/dates";
 import {
   BOUNTY_PAUSED,
   BOUNTY_PAUSED_NOTICE,
@@ -51,9 +52,9 @@ import "./bounty.css";
 // Everything it states comes from bounty/program.ts, which says what
 // SECURITY.md in the node repository says.
 //
-// While BOUNTY_PAUSED is true it is the paused Season 1 page. Once it is
-// false it is the Season 2 page: GitHub sign-in, the account and the form
-// while the season is open. A preview build shows the Season 2 page anyway.
+// It is the Season 2 page: its rules, the GitHub sign-in, the account, and the
+// form while the season is open. While BOUNTY_PAUSED is true it is the paused
+// Season 1 page instead, except in a preview build.
 
 const TESTNET_TREASURY = "https://zokascan.cc/treasury";
 
@@ -303,30 +304,21 @@ const PausedPage = ({ formRef, claimRef }: PageRefs) => (
   </div>
 );
 
-// Written by hand, not with Intl: the same text in every browser and in the tests.
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const two = (n: number) => String(n).padStart(2, "0");
-const at = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
-};
-const day = { format: (ms: number) => `${new Date(ms).getUTCDate()} ${MONTHS[new Date(ms).getUTCMonth()].slice(0, 3)}` };
-
 function seasonNotice(season: SeasonConfig, status: SeasonStatus, preview: boolean): string {
   if (preview) return "Preview of Season 2: the season is not open and nothing on this page is final.";
   const closes = seasonCloses(season);
-  if (status === "open") return `Season 2 is open until ${closes === null ? "the cap is used up" : at(closes)}.${season.tag ? ` Reproductions must run on ${season.tag}.` : ""}`;
+  if (status === "open") return `Season 2 is open until ${closes === null ? "the cap is used up" : dateTime(closes)}.${season.tag ? ` Reproductions must run on ${season.tag}.` : ""}`;
   if (status === "closed") return "Season 2 is closed. The reports it received are triaged under its rules; new ones are not reviewed.";
   return season.opensAt
-    ? `Season 2 opens on ${at(Date.parse(season.opensAt))}, for four weeks.`
-    : "Season 2 opens once the Season 1 fixes are released, for four weeks, with the list of known issues.";
+    ? `Season 2 opens on ${dateTime(Date.parse(season.opensAt))}, for one week.`
+    : "Season 2 opens once the Season 1 fixes are released, for one week, with the list of known issues.";
 }
 
 function glanceSeason(season: SeasonConfig, status: SeasonStatus): string {
   const closes = seasonCloses(season);
-  if (status === "open" && closes !== null) return `until ${day.format(closes)}`;
+  if (status === "open" && closes !== null) return `until ${dayMonth(closes)}`;
   if (status === "closed") return "closed";
-  return season.opensAt ? `from ${day.format(Date.parse(season.opensAt))}` : "4 weeks";
+  return season.opensAt ? `from ${dayMonth(Date.parse(season.opensAt))}` : "1 week";
 }
 
 interface Season2Props extends PageRefs {
@@ -340,8 +332,8 @@ interface Season2Props extends PageRefs {
 const Season2Page = ({ formRef, claimRef, season, status, formOpen, preview, signinFailed }: Season2Props) => {
   const closes = seasonCloses(season);
   const facts: [string, ReactNode][] = [
-    ["Opens", season.opensAt ? at(Date.parse(season.opensAt)) : "When the Season 1 fixes are released"],
-    ["Closes", closes !== null ? at(closes) : "Four weeks after it opens"],
+    ["Opens", season.opensAt ? dateTime(Date.parse(season.opensAt)) : "When the Season 1 fixes are released"],
+    ["Closes", closes !== null ? dateTime(closes) : "One week after it opens"],
     ["Tag to test", season.tag ? <code>{season.tag}</code> : "Announced when it opens"],
     ["Cap", season.capZoka ? `${season.capZoka} ZOKA` : "Set when Season 1 is closed"],
     ["Key", <code>{season.keyFingerprint}</code>],
@@ -355,7 +347,7 @@ const Season2Page = ({ formRef, claimRef, season, status, formOpen, preview, sig
           and the Community treasury pays you in ZOKA.
         </p>
         <p>
-          Season 2 runs for four weeks on a frozen tag. Sign in with GitHub, send a report whose reproduction runs on that
+          Season 2 runs for one week on a frozen tag. Sign in with GitHub, send a report whose reproduction runs on that
           tag, and follow it on your account page. Rewards are paid from the mainnet, from a wallet whose view key is
           public, so anyone can check every payment.
         </p>
@@ -370,7 +362,13 @@ const Season2Page = ({ formRef, claimRef, season, status, formOpen, preview, sig
 
       <div className="bounty-cta">
         <a className="bounty-submit" href="#bounty/report">
-          {formOpen ? "Report a vulnerability" : status === "closed" ? "Season 2 is closed" : "Season 2 opens soon"}
+          {formOpen
+            ? "Report a vulnerability"
+            : status === "closed"
+              ? "Season 2 is closed"
+              : season.opensAt
+                ? `Season 2 opens ${dayMonth(Date.parse(season.opensAt))}`
+                : "Season 2 opens soon"}
         </a>
         <a className="text-link" href="#bounty/claim">Claim a Season 1 reward</a>
         <External href={SECURITY_POLICY}>The same rules on GitHub</External>
@@ -456,7 +454,12 @@ const Season2Page = ({ formRef, claimRef, season, status, formOpen, preview, sig
           One report per issue, with a reproduction that runs on the season's tag. Reports by email are not reviewed in
           Season 2.
         </p>
-        <BountyAccount formOpen={formOpen} status={status} signinFailed={signinFailed} />
+        <BountyAccount
+          formOpen={formOpen}
+          status={status}
+          opens={season.opensAt ? dateTime(Date.parse(season.opensAt)) : undefined}
+          signinFailed={signinFailed}
+        />
       </section>
 
       <ClaimReward claimRef={claimRef} />

@@ -135,10 +135,9 @@ export const ecosystemBuild: EcosystemLink[] = [
   },
   {
     name: "Bug bounty",
-    // This line until Season 2 is open; then the season's own amount, read
-    // each time the menu renders (bounty/program.ts).
+    // The season's day or amount, read each time the menu renders.
     get where() {
-      return bountyMenuLine("Up to 50,000 ZOKA · report form");
+      return bountyMenuLine();
     },
     href: "#bounty",
     description: "Report a flaw privately; paid from the Community treasury wallet.",

@@ -15,15 +15,14 @@ describe("the round badge links", () => {
     expect(link).not.toHaveAttribute("target");
     expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(link.querySelector("textPath")?.textContent).toBe("ZSILENT • WINDOWS WALLET • ");
-    expect(link).toHaveClass("ring-badge", "ring-badge--always");
+    expect(link).toHaveClass("ring-badge");
   });
 
-  it("opens pages in a new tab and waits for the pointer when asked", () => {
-    render(<RingBadge href="https://example.org" label="Pool" ring="MINING POOL • MINING POOL • " icon="pool" motion="hover" external />);
+  it("opens other sites in a new tab", () => {
+    render(<RingBadge href="https://example.org" label="Pool" ring="MINING POOL • MINING POOL • " icon="pool" external />);
     const link = screen.getByRole("link", { name: "Pool" });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link).toHaveClass("ring-badge--hover");
   });
 
   it("gives two badges on one page their own ids", () => {
@@ -37,9 +36,10 @@ describe("the round badge links", () => {
     expect(new Set(paths).size).toBe(2);
   });
 
-  it("keeps the icon still, pauses the hover ring and honours reduced motion", () => {
-    expect(css).not.toMatch(/\.ring-badge-icon[^{]*\{[^}]*animation/);
-    expect(css).toMatch(/\.ring-badge--hover \.ring-badge-ring \{[^}]*animation-play-state: paused;/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ring-badge-ring, \.ring-badge-glow \{ animation: none; \}/);
+  it("stays still: only the floating pool button turns", () => {
+    expect(css).not.toMatch(/animation|@keyframes/);
+    expect(readFileSync("src/components/zoka/pool-fab.css", "utf8")).toMatch(/\.pool-fab-ring \{[^}]*animation: /);
+    // The change of size on hover also stops for people who ask for less motion.
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*transform: none;/);
   });
 });

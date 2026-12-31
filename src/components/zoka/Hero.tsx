@@ -3,6 +3,7 @@ import HeroVideo from "./HeroVideo";
 import MainnetCountdown from "./MainnetCountdown";
 import ParticleFloor from "./ParticleFloor";
 import RingBadge from "./RingBadge";
+import SeasonCountdown from "./SeasonCountdown";
 import { MAINNET_LIVE, TESTNET_LIVE } from "./network";
 import { EXPLORER_URL, MAINNET_EXPLORER_URL, MAINNET_WALLET_RELEASE, MAINNET_ZKAPRIV_RELEASE, WALLET_DOWNLOAD, ZKAPRIV_DOWNLOAD } from "./links";
 import { useReveal } from "./useReveal";
@@ -41,6 +42,7 @@ const Hero = ({ active }: HeroProps) => {
           <p className="quantic-tagline">Zero knowledge by default.</p>
           <p className="quantic-description">A private blockchain with post-quantum encryption.<br />Your keys. Your payments. Your business.</p>
           {!MAINNET_LIVE && <MainnetCountdown variant="hero" />}
+          <SeasonCountdown />
           <div className="quantic-actions">
             <div className="hero-badges">
               <RingBadge

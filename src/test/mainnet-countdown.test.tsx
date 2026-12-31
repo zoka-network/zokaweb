@@ -21,7 +21,7 @@ describe("the mainnet countdown", () => {
     expect(MAINNET_OPENING_UNIX === null || Number.isInteger(MAINNET_OPENING_UNIX)).toBe(true);
     if (MAINNET_OPENING_UNIX !== null) return;
     render(<Index />);
-    expect(document.querySelector("[data-countdown]")).toBeNull();
+    expect(document.querySelector("[data-countdown]:not([data-countdown='season'])")).toBeNull();
     expect(screen.queryByRole("timer")).toBeNull();
     cleanup();
     window.history.replaceState(null, "", "/#mainnet");

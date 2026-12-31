@@ -9,11 +9,14 @@ import BountyForm from "@/components/zoka/bounty/BountyForm";
 import BountyAccount from "@/components/zoka/bounty/BountyAccount";
 import ClaimForm from "@/components/zoka/bounty/ClaimForm";
 import { explain } from "@/components/zoka/bounty/api";
+import { dateTime } from "@/components/zoka/bounty/dates";
 import {
   CAP_RULE,
   CLAIM_OPENS_BLOCK,
   KEY_ENCRYPTION_ID,
   KEY_FINGERPRINT,
+  PAID_WHOLE,
+  PAYOUT_BLOCK,
   PAYOUT_DEADLINE_BLOCK,
   SEASON,
   YEARLY_CAP,
@@ -24,6 +27,7 @@ import {
   season2Rules,
   bountyMenuLine,
   seasonAmount,
+  seasonCloses,
   seasonOpen,
   seasonRewards,
   seasonStatus,
@@ -43,22 +47,53 @@ vi.hoisted(() => {
 
 vi.mock("@/components/zoka/HeroVideo", () => ({ default: () => null }));
 
-beforeEach(() => window.history.replaceState(null, "", "/"));
-afterEach(cleanup);
+// The site as it is published: before the season opens, and with the live
+// service answering 404 to what only Season 2 asks for.
+const BEFORE = Date.UTC(2026, 11, 31, 12, 0, 0);
+const notYet = (async () => Response.json({ error: "not found" }, { status: 404 })) as typeof fetch;
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+  // Only the date is fixed: the timers the page and the tests wait on stay real.
+  vi.useFakeTimers({ toFake: ["Date"], now: BEFORE });
+  vi.stubGlobal("fetch", notYet);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const root = path.resolve(__dirname, "../..");
 
 describe("bug bounty section", () => {
-  it("opens at #bounty with the rewards of SECURITY.md", async () => {
+  it("opens at #bounty with the rules of Season 2 and the form closed until its day", async () => {
     window.history.replaceState(null, "", "/#bounty");
     render(<Index />);
     const dialog = await screen.findByRole("dialog", { name: /break it before anyone else does/i });
+    expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · UP TO 17,875 ZOKA");
     const table = within(dialog).getByRole("table", { name: /bug bounty rewards/i });
     const rows = within(table).getAllByRole("row").slice(1).map((row) => row.textContent);
-    expect(rows[0]).toMatch(/^Critical50,000 ZOKA/);
+    expect(rows[0]).toMatch(/^Critical17,875 ZOKA, the season's cap/);
     expect(rows[1]).toMatch(/^High15,000 ZOKA/);
     expect(rows[2]).toMatch(/^Medium3,000 ZOKA/);
     expect(rows[3]).toMatch(/^Low500 ZOKA/);
+    expect(dialog).not.toHaveTextContent("50,000 ZOKA");
+    expect(dialog).toHaveTextContent("200,000 ZOKA in total, 20% of the Community wallet's 1,000,000");
+    expect(within(dialog).getByRole("link", { name: /the same rules on github/i })).toHaveAttribute(
+      "href",
+      "https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md",
+    );
+    // Closed, with its day, and nothing that reads like a failure or a pause.
+    expect(await within(dialog).findByText("The form opens on 20 January 2027, 16:00 UTC.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Season 2 opens 20 Jan" })).toHaveAttribute("href", "#bounty/report");
+    expect(dialog).toHaveTextContent("Season 2 opens on 20 January 2027, 16:00 UTC, for one week.");
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/paused|not available right now|February|March|not audited|three equal parts|instalment|prepare release/i);
+    expect(dialog).toHaveTextContent("Every reward is paid whole, in a single payment");
+    // Season 1: its winners, and its rewards claimed here whatever the season.
     const winners = within(within(dialog).getByRole("table", { name: "Season 1 winners" })).getAllByRole("row").slice(1);
     expect(winners).toHaveLength(20);
     expect(winners[0]).toHaveTextContent(/^Froogies.*High · Node 5\.6\.0.*15,000 ZOKA$/);
@@ -66,24 +101,21 @@ describe("bug bounty section", () => {
     expect(hallOfFame.flatMap((winner) => winner.findings)).toHaveLength(28);
     expect(hallOfFame.reduce((sum, winner) => sum + Number(winner.amount.replace(",", "")), 0)).toBe(35_750);
     expect(dialog).toHaveTextContent("20 winners, 28 findings and 35,750 ZOKA in rewards");
-    expect(dialog).toHaveTextContent("200,000 ZOKA in total, 20% of the Community wallet's 1,000,000");
-    expect(within(dialog).getByRole("link", { name: /the same rules on github/i })).toHaveAttribute(
-      "href",
-      "https://github.com/zoka-network/zokanetwork/blob/main/SECURITY.md",
-    );
-    expect(within(dialog).getAllByText(/temporarily paused/i).length).toBeGreaterThan(0);
-    expect(within(dialog).queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
-    expect(dialog).not.toHaveTextContent(/February|not audited/i);
-    // The default config is the paused Season 1 page: nothing of Season 2.
-    expect(within(dialog).getByRole("link", { name: "Submissions paused" })).toHaveAttribute("href", "#bounty/report");
-    expect(within(dialog).queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
-    expect(dialog).not.toHaveTextContent(/Season 2|Season 1 \(closed\)|block 22,000/);
-    expect(dialog).toHaveTextContent("Every reward is paid whole, in a single payment");
-    expect(dialog).not.toHaveTextContent(/three equal parts|instalment|prepare release/i);
-    // Season 1 rewards are claimed here, whatever the season.
     expect(within(dialog).getByRole("link", { name: "Claim a Season 1 reward" })).toHaveAttribute("href", "#bounty/claim");
     expect(within(dialog).getByRole("heading", { name: "Claim your reward." })).toBeInTheDocument();
-    expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · UP TO 50,000 ZOKA");
+  });
+
+  it("goes back to the paused Season 1 page, with nothing of Season 2, when the program is paused", () => {
+    const { container } = render(<BountySection paused preview={false} />);
+    const rows = within(screen.getByRole("table", { name: /bug bounty rewards/i })).getAllByRole("row").slice(1).map((row) => row.textContent);
+    expect(rows.map((row) => row!.split(" ZOKA")[0])).toEqual(["Critical50,000", "High15,000", "Medium3,000", "Low500"]);
+    expect(screen.getByText("Submissions are temporarily paused.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Submissions paused" })).toHaveAttribute("href", "#bounty/report");
+    expect(screen.queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Season 2|block 22,000|three equal parts|instalment/i);
+    expect(container).toHaveTextContent("Every reward is paid whole, in a single payment");
+    expect(screen.getByRole("heading", { name: "Claim your reward." })).toBeInTheDocument();
   });
 
   it("is linked from the Ecosystem menu, the footer and the roadmap", async () => {
@@ -94,7 +126,7 @@ describe("bug bounty section", () => {
     const item = within(build).getByRole("link", { name: /^Bug bounty/ });
     expect(item).toHaveAttribute("href", "#bounty");
     expect(item).not.toHaveAttribute("target");
-    expect(item).toHaveTextContent("Up to 50,000 ZOKA · report form");
+    expect(item).toHaveTextContent("Season 2 · opens 20 Jan");
     fireEvent.keyDown(document, { key: "Escape" });
 
     const footer = screen.getByRole("navigation", { name: "Site map" });
@@ -103,7 +135,7 @@ describe("bug bounty section", () => {
     window.history.pushState(null, "", "/#docs/roadmap");
     fireEvent(window, new HashChangeEvent("hashchange"));
     const roadmap = await screen.findByRole("dialog");
-    expect(within(roadmap).getByRole("link", { name: /rules, rewards and the report form/i })).toHaveAttribute("href", "#bounty");
+    expect(within(roadmap).getByRole("link", { name: /rules, rewards and winners/i })).toHaveAttribute("href", "#bounty");
   });
 
   it("says the same amounts as SECURITY.md in the node repository", () => {
@@ -112,11 +144,25 @@ describe("bug bounty section", () => {
     if (!file || !existsSync(file)) {
       console.warn("Set ZOKA_NODE_REPO to compare with SECURITY.md: only the fixed amounts are checked.");
     } else {
-      const policy = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
-      for (const reward of rewards) expect(policy).toContain(`| ${reward.severity} | ${reward.amount} ZOKA |`);
-      expect(policy).toContain(`at most\n  ${YEARLY_CAP} ZOKA in total`);
-      expect(policy).toContain("We answer within 3 working days");
-      expect(policy).toContain("at most 90 days after your\nreport");
+      const policy = readFileSync(file, "utf8").replace(/[\s>]+/g, " ");
+      for (const reward of seasonRewards()) {
+        expect(policy).toContain(`| ${reward.severity} | ${reward.amount} ZOKA${reward.capped ? ", the season's cap" : ""} |`);
+      }
+      for (const text of [
+        `opens on ${dateTime(Date.parse(SEASON.opensAt!))}, and closes on ${dateTime(seasonCloses()!)}`,
+        "`v5.6.4` (ZKAPriv: `v4.2.8`)",
+        `Season 2 pays at most ${SEASON.capZoka} ZOKA in total. ${CAP_RULE}`,
+        `at most ${YEARLY_CAP} ZOKA in total`,
+        "at most 90 days after your report",
+        "GitHub account must be at least 180 days old",
+        "Up to 3 reports a day per account, and 10 open at a time",
+        `before mainnet block ${PAYOUT_DEADLINE_BLOCK.toLocaleString("en-US")}`,
+        `automatically from block ${PAYOUT_BLOCK.toLocaleString("en-US")}`,
+        PAID_WHOLE,
+      ]) {
+        expect(policy).toContain(text);
+      }
+      expect(policy).not.toMatch(/instalment|three equal parts|paused/i);
     }
     expect(rewards.map((r) => r.amount)).toEqual(["50,000", "15,000", "3,000", "500"]);
   });
@@ -150,13 +196,15 @@ describe("the project's OpenPGP key", () => {
 
 const ADDRESS = `ZQ${"3cbjBpALU9xEGTzXKJQsPq6NzmTAs3Pte1ZAkVGw62we6paBa7NbrGTPvroH3".slice(0, 61)}`;
 
+/** A season with nothing set yet. */
+const UNSET = { ...SEASON, opensAt: null, closesAt: null, tag: "", capZoka: null };
+
 describe("the season's amounts", () => {
-  const withCap = (capZoka: string | null) => ({ ...SEASON, capZoka });
+  const withCap = (capZoka: string | null) => ({ ...UNSET, capZoka });
   const table = (capZoka: string | null) => seasonRewards(withCap(capZoka)).map(({ severity, amount, capped }) => [severity, amount, capped]);
 
   it("are the program's amounts while the cap is not set", () => {
-    expect(SEASON.capZoka).toBeNull();
-    expect(seasonAmount("Critical")).toEqual({ amount: "50,000", capped: false });
+    expect(seasonAmount("Critical", UNSET)).toEqual({ amount: "50,000", capped: false });
     expect(table(null)).toEqual([["Critical", "50,000", false], ["High", "15,000", false], ["Medium", "3,000", false], ["Low", "500", false]]);
   });
 
@@ -172,21 +220,22 @@ describe("the season's amounts", () => {
     expect(seasonAmount("Critical", withCap("50,000"))).toEqual({ amount: "50,000", capped: false });
   });
 
-  it("reach the Ecosystem menu only while Season 2 is open, with no figure before the cap is set", () => {
-    const today = "Up to 50,000 ZOKA · report form";
+  it("reach the Ecosystem menu while the season is open; before it, its day", () => {
     const opens = Date.UTC(2027, 0, 20, 16, 0, 0);
-    const open = { ...SEASON, opensAt: new Date(opens).toISOString() };
-    // The committed config, paused, not yet open and closed: today's line, unchanged.
-    expect(bountyMenuLine(today)).toBe(today);
-    expect(bountyMenuLine(today, open, opens + 1, true, false)).toBe(today);
-    expect(bountyMenuLine(today, open, opens - 1, false, false)).toBe(today);
-    expect(bountyMenuLine(today, open, opens + 29 * 86_400_000, false, false)).toBe(today);
-    // Open: the season's Critical amount, or no figure while the cap is not set.
-    expect(bountyMenuLine(today, open, opens + 1, false, false)).toBe("Season 2 · report form");
-    expect(bountyMenuLine(today, { ...open, capZoka: "17,250" }, opens + 1, false, false)).toBe("Up to 17,250 ZOKA · report form");
-    expect(bountyMenuLine(today, { ...open, capZoka: "60,000" }, opens + 1, false, false)).toBe("Up to 50,000 ZOKA · report form");
-    // A preview shows the Season 2 line whatever the dates.
-    expect(bountyMenuLine(today, SEASON, opens - 1, true, true)).toBe("Season 2 · report form");
+    const open = { ...UNSET, opensAt: new Date(opens).toISOString() };
+    // The committed season, from today to its close.
+    expect(bountyMenuLine()).toBe("Season 2 · opens 20 Jan");
+    expect(bountyMenuLine(SEASON, opens - 1, false, false)).toBe("Season 2 · opens 20 Jan");
+    expect(bountyMenuLine(SEASON, opens, false, false)).toBe("Up to 17,875 ZOKA · report form");
+    expect(bountyMenuLine(SEASON, opens + 7 * 86_400_000, false, false)).toBe("Season 2 · closed");
+    // Paused, whatever the date; and a season without one.
+    expect(bountyMenuLine(SEASON, opens + 1, true, false)).toBe("Submissions paused");
+    expect(bountyMenuLine(UNSET, opens, false, false)).toBe("Season 2 · opens soon");
+    // The season's Critical amount, or no figure while the cap is not set.
+    expect(bountyMenuLine(open, opens + 1, false, false)).toBe("Season 2 · report form");
+    expect(bountyMenuLine({ ...open, capZoka: "60,000" }, opens + 1, false, false)).toBe("Up to 50,000 ZOKA · report form");
+    // A preview shows the open season's line whatever the dates.
+    expect(bountyMenuLine(UNSET, opens - 1, true, true)).toBe("Season 2 · report form");
   });
 
   it("take a cap from a preview build only, never from the committed config", () => {
@@ -195,7 +244,7 @@ describe("the season's amounts", () => {
       expect(shownSeason()).toBe(SEASON);
       vi.stubEnv("VITE_BOUNTY_PREVIEW", "1");
       expect(shownSeason()).toEqual({ ...SEASON, capZoka: "17,250" });
-      expect(SEASON.capZoka).toBeNull();
+      expect(SEASON.capZoka).toBe("17,875");
     } finally {
       vi.unstubAllEnvs();
     }
@@ -206,19 +255,25 @@ describe("the season's amounts", () => {
 describe("the Season 2 page", () => {
   const signedOut = (async () => Response.json({ error: "sign in with GitHub first" }, { status: 401 })) as typeof fetch;
   const opens = Date.UTC(2027, 0, 20, 16, 0, 0);
-  const season = { ...SEASON, opensAt: new Date(opens).toISOString(), tag: "bounty-s2-2027-01", capZoka: "17,250" };
+  const season = { ...UNSET, opensAt: new Date(opens).toISOString(), tag: "bounty-s2-2027-01", capZoka: "17,250" };
 
   it("is open only between its dates and with the program not paused", () => {
-    expect(seasonStatus(SEASON)).toBe("upcoming");
-    expect(seasonOpen(SEASON)).toBe(false);
+    expect(seasonStatus(UNSET)).toBe("upcoming");
+    expect(seasonOpen(UNSET, opens + 1, false)).toBe(false);
+    // The committed season: one week, with the same dates in the Worker.
+    expect(Date.parse(SEASON.opensAt!)).toBe(opens);
+    expect(seasonCloses(SEASON)).toBe(opens + 7 * 86_400_000);
+    const worker = readFileSync(path.join(root, "workers/bounty/wrangler.toml"), "utf8");
+    expect(worker).toContain(`SEASON_OPENS = "${opens}"`);
+    expect(worker).toContain(`SEASON_CLOSES = "${opens + 7 * 86_400_000}"`);
     expect(seasonStatus(season, opens - 1)).toBe("upcoming");
     expect(seasonStatus(season, opens)).toBe("open");
-    expect(seasonStatus(season, opens + 28 * 86_400_000 - 1)).toBe("open");
-    expect(seasonStatus(season, opens + 28 * 86_400_000)).toBe("closed");
+    expect(seasonStatus(season, opens + 7 * 86_400_000 - 1)).toBe("open");
+    expect(seasonStatus(season, opens + 7 * 86_400_000)).toBe("closed");
     expect(seasonStatus({ ...season, closed: true }, opens + 1)).toBe("closed");
     expect(seasonOpen(season, opens + 1, true)).toBe(false);
     expect(seasonOpen(season, opens + 1, false)).toBe(true);
-    expect(SEASON).toMatchObject({ number: 2, opensAt: null, closesAt: null, tag: "", capZoka: null, closed: false, keyEncryptionId: "b63a93427c993306" });
+    expect(SEASON).toMatchObject({ number: 2, tag: "v5.6.4 (ZKAPriv: v4.2.8)", capZoka: "17,875", closed: false, keyEncryptionId: "b63a93427c993306" });
   });
 
   it("shows in preview (?preview=season2 on the dev server) with the GitHub sign-in, the rules and the Season 1 claim", async () => {
@@ -239,18 +294,20 @@ describe("the Season 2 page", () => {
     expect(faq).toHaveTextContent("before mainnet block 20,000");
     expect(faq).toHaveTextContent("automatically from block 22,000. Every reward is paid whole");
     expect(dialog).not.toHaveTextContent(/three equal parts|instalment|43,600/i);
-    expect(dialog).not.toHaveTextContent(/January|February|March|2027/);
-    expect(within(dialog).queryByRole("heading", { name: "Known issues." })).not.toBeInTheDocument();
-    // No cap set yet: no Critical figure in the eyebrow or the glance that the cap could lower.
-    expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · SEASON 2");
+    // The season's own dates, and no date for anything of the mainnet.
+    expect(dialog).toHaveTextContent("20 January 2027, 16:00 UTC");
+    expect(dialog).toHaveTextContent("27 January 2027, 16:00 UTC");
+    expect(dialog).not.toHaveTextContent(/February|March/);
+    const known = within(dialog).getByRole("table", { name: "Known issues" });
+    expect(within(known).getAllByRole("row")).toHaveLength(knownIssues.length + 1);
+    expect(dialog).toHaveTextContent("VIII. BUG BOUNTY · UP TO 17,875 ZOKA");
     expect(dialog).not.toHaveTextContent("UP TO 50,000");
     const glance = within(dialog).getByRole("list", { name: "Season 2 at a glance" });
-    expect(within(glance).getAllByRole("listitem")[0]).toHaveTextContent("Criticalwithin the season's cap");
+    expect(within(glance).getAllByRole("listitem")[0]).toHaveTextContent("Critical17,875 ZOKA");
     expect(glance).not.toHaveTextContent("50,000");
-    expect(glance).toHaveTextContent("Season capto be set");
+    expect(glance).toHaveTextContent("Season cap17,875 ZOKA");
     const table = within(dialog).getByRole("table", { name: /bug bounty rewards/i });
-    expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/^Critical50,000 ZOKA/);
-    expect(table).not.toHaveTextContent("the season's cap");
+    expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/^Critical17,875 ZOKA, the season's cap/);
     const under = within(within(dialog).getByRole("heading", { name: "Rewards, by severity." }).parentElement!).getByRole("list");
     expect(within(under).getAllByRole("listitem")[0]).toHaveTextContent(CAP_RULE);
     vi.unstubAllGlobals();
@@ -292,7 +349,7 @@ describe("the Season 2 page", () => {
       expect(within(within(dialog).getByRole("list", { name: "Season 2 at a glance" })).getAllByRole("listitem")[0]).toHaveTextContent("Critical17,250 ZOKA");
       const table = within(dialog).getByRole("table", { name: /bug bounty rewards/i });
       expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/^Critical17,250 ZOKA, the season's cap/);
-      expect(SEASON.capZoka).toBeNull();
+      expect(SEASON.capZoka).toBe("17,875");
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();
@@ -316,13 +373,6 @@ describe("the Season 2 page", () => {
     }
   });
 
-  it("is not shown by ?preview=season2 once the program is paused and the build is not a preview", () => {
-    vi.stubGlobal("fetch", signedOut);
-    render(<BountySection paused preview={false} />);
-    expect(screen.queryByText(/Season 2/)).not.toBeInTheDocument();
-    vi.unstubAllGlobals();
-  });
-
   it("opens the form when the season is open, and says so when it is not", async () => {
     const me = {
       login: "ada",
@@ -336,17 +386,17 @@ describe("the Season 2 page", () => {
     vi.stubGlobal("fetch", (async () => Response.json(me)) as typeof fetch);
     const { unmount } = render(<BountySection paused={false} preview={false} season={season} now={opens + 3600_000} />);
     expect(await screen.findByRole("button", { name: /encrypt and send the report/i })).toBeInTheDocument();
-    expect(screen.getByText(/Season 2 is open until 17 February 2027, 16:00 UTC\. Reproductions must run on bounty-s2-2027-01\./)).toBeInTheDocument();
+    expect(screen.getByText(/Season 2 is open until 27 January 2027, 16:00 UTC\. Reproductions must run on bounty-s2-2027-01\./)).toBeInTheDocument();
     const glance = screen.getByRole("list", { name: "Season 2 at a glance" });
     expect(within(glance).getAllByText("17,250 ZOKA")).toHaveLength(2);
-    expect(within(glance).getByText("until 17 Feb")).toBeInTheDocument();
+    expect(within(glance).getByText("until 27 Jan")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Report a vulnerability" })).toBeInTheDocument();
     unmount();
 
     render(<BountySection paused={false} preview={false} season={season} now={opens - 1} />);
-    expect(await screen.findByText("The form opens when Season 2 does.")).toBeInTheDocument();
+    expect(await screen.findByText("The form opens on 20 January 2027, 16:00 UTC.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /encrypt and send the report/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/Season 2 opens on 20 January 2027, 16:00 UTC, for four weeks\./)).toBeInTheDocument();
+    expect(screen.getByText(/Season 2 opens on 20 January 2027, 16:00 UTC, for one week\./)).toBeInTheDocument();
     cleanup();
 
     render(<BountySection paused={false} preview={false} season={season} now={opens + 29 * 86_400_000} />);
@@ -403,7 +453,13 @@ describe("the Season 2 page", () => {
     expect(await screen.findByText("The GitHub sign-in did not finish. Try again.")).toBeInTheDocument();
     second.unmount();
     render(<BountyAccount formOpen status="open" fetcher={(async () => new Response("down", { status: 503 })) as typeof fetch} />);
-    expect(await screen.findByText("The report service is not available right now.")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The report service is not available right now.");
+  });
+
+  it("offers the sign-in before the season once the service runs, with the day the form opens", async () => {
+    render(<BountyAccount formOpen={false} status="upcoming" opens="20 January 2027, 16:00 UTC" fetcher={signedOut} />);
+    expect(await screen.findByRole("link", { name: /sign in with github/i })).toHaveAttribute("href", "/api/bounty/login");
+    expect(screen.getByText(/The form opens on 20 January 2027, 16:00 UTC\. You can sign in now to check that your account can report\./)).toBeInTheDocument();
   });
 
   it("says what each refusal means", () => {

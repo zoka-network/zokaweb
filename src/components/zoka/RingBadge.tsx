@@ -48,8 +48,6 @@ interface RingBadgeProps {
   /** The text around the ring, about 28 characters ending in " • ". */
   ring: string;
   icon: RingBadgeIcon;
-  /** "always": the ring turns and the icon breathes; "hover": both wait for the pointer or the focus. */
-  motion?: "always" | "hover";
   /** Open in a new tab (pages); direct downloads stay in the same tab. */
   external?: boolean;
   className?: string;
@@ -58,16 +56,16 @@ interface RingBadgeProps {
 /**
  * A round link in the style of the floating pool button: black glass, thin
  * grey rings, white monospace text around the edge and a pink line icon in
- * the middle. SVG and CSS only.
+ * the middle. It stays still: only the pool button turns. SVG and CSS only.
  */
-export default function RingBadge({ href, label, ring, icon, motion = "always", external = false, className }: RingBadgeProps) {
+export default function RingBadge({ href, label, ring, icon, external = false, className }: RingBadgeProps) {
   const id = useId().replace(/:/g, "");
   const ringPath = `ring-badge-path-${id}`;
   const glow = `ring-badge-glow-${id}`;
   const r = TEXT_RADIUS;
   return (
     <a
-      className={["ring-badge", `ring-badge--${motion}`, className].filter(Boolean).join(" ")}
+      className={["ring-badge", className].filter(Boolean).join(" ")}
       href={href}
       aria-label={label}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
@@ -81,13 +79,11 @@ export default function RingBadge({ href, label, ring, icon, motion = "always", 
         </defs>
         <circle className="ring-badge-edge" cx="50" cy="50" r="48.5" />
         <circle className="ring-badge-inner" cx="50" cy="50" r="29" />
-        <g className="ring-badge-ring">
-          <text className="ring-badge-text">
-            <textPath href={`#${ringPath}`} textLength={TEXT_LENGTH} lengthAdjust="spacing">
-              {ring}
-            </textPath>
-          </text>
-        </g>
+        <text className="ring-badge-text">
+          <textPath href={`#${ringPath}`} textLength={TEXT_LENGTH} lengthAdjust="spacing">
+            {ring}
+          </textPath>
+        </text>
         <g transform="translate(50 50) scale(1.2)">
           <g className="ring-badge-glow" filter={`url(#${glow})`}>
             <Icon name={icon} />

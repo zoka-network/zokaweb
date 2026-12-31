@@ -1,5 +1,6 @@
-/* Round links in the style of the floating pool button (RingBadge). The size
-   comes from --ring-badge-size, set by whoever places them. */
+/* Round links in the style of the floating pool button (RingBadge), without
+   its motion. The size comes from --ring-badge-size, set by whoever places
+   them. */
 .ring-badge {
   --ring-badge-size: 72px;
   position: relative;
@@ -28,18 +29,9 @@
   font-weight: 500;
 }
 
-.ring-badge-ring { transform-box: view-box; transform-origin: 50px 50px; animation: ring-badge-spin 16s linear infinite; }
 .ring-badge-icon { stroke: #f2abd0; }
-.ring-badge-glow { stroke: #f2abd0; transition: opacity .45s ease; }
-
-/* Always: the ring turns and the icon breathes, like the pool button. */
-.ring-badge--always .ring-badge-glow { animation: ring-badge-breathe 3.6s ease-in-out infinite; }
-
-/* Hover: still until the pointer or the focus arrives. */
-.ring-badge--hover .ring-badge-ring { animation-duration: 9s; animation-play-state: paused; }
-.ring-badge--hover .ring-badge-glow { opacity: .3; }
-.ring-badge--hover:hover .ring-badge-ring, .ring-badge--hover:focus-visible .ring-badge-ring { animation-play-state: running; }
-.ring-badge--hover:hover .ring-badge-glow, .ring-badge--hover:focus-visible .ring-badge-glow { opacity: .85; }
+.ring-badge-glow { stroke: #f2abd0; opacity: .55; transition: opacity .45s ease; }
+.ring-badge:hover .ring-badge-glow, .ring-badge:focus-visible .ring-badge-glow { opacity: .85; }
 
 .ring-badge:hover, .ring-badge:focus-visible {
   transform: scale(1.08);
@@ -49,15 +41,7 @@
 .ring-badge:active { transform: scale(.94); transition-duration: .12s; }
 .ring-badge:focus-visible { outline: 2px solid #f2abd0; outline-offset: 4px; }
 
-@keyframes ring-badge-spin { to { transform: rotate(360deg); } }
-@keyframes ring-badge-breathe {
-  0%, 100% { opacity: .28; }
-  50% { opacity: .85; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ring-badge-ring, .ring-badge-glow { animation: none; }
-  .ring-badge--always .ring-badge-glow { opacity: .55; }
   .ring-badge { transition: box-shadow .2s ease; }
   .ring-badge:hover, .ring-badge:focus-visible, .ring-badge:active { transform: none; }
 }

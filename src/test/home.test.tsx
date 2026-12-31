@@ -68,7 +68,7 @@ describe("the home", () => {
     expect(early[0].closest("li")).toHaveTextContent(/^Mining pools: the official pool, without custody/);
     expect(early[0].closest("li")).toHaveTextContent(/since 18 December 2026, at testnet-pool\.zoka\.network/);
     expect(early[1].closest("li")).toHaveTextContent(/^A bug bounty: the network reviewed by its team and its users/);
-    expect(early[1].closest("li")).toHaveTextContent(/Open since 23 December 2026: up to 50,000 ZOKA/);
+    expect(early[1].closest("li")).toHaveTextContent(/20 winners, 28 findings and 35,750 ZOKA in rewards\. Season 2 takes reports from 20 to 27 January 2027/);
     // What the pool does not do yet stays pending, in its year.
     expect(within(stage("2027")).getByText("A pool tab in ZSilent, and support for Monero pool software").closest("li")).not.toHaveTextContent("ahead of schedule");
     expect(within(stage("2028")).getByText(/Decentralized shared mining in the style of P2Pool/).closest("li")).not.toHaveTextContent("ahead of schedule");

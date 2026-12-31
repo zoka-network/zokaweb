@@ -6,6 +6,7 @@
 
 import { NETWORK_REPO } from "../links";
 import { components, severities } from "@/lib/bounty-meta";
+import { dayMonth } from "./dates";
 
 export { components, severities };
 
@@ -13,8 +14,8 @@ export const SECURITY_POLICY = `${NETWORK_REPO}/blob/main/SECURITY.md`;
 export const REVIEW_SCOPE = `${NETWORK_REPO}/blob/main/docs/EXTERNAL-REVIEW.md`;
 export const CONTACT = "zokanetwork@proton.me";
 
-/** Flip to false to reopen the report form on zoka.network. */
-export const BOUNTY_PAUSED = true;
+/** True shows the paused Season 1 page instead: no form, and nothing of Season 2. */
+export const BOUNTY_PAUSED = false;
 export const BOUNTY_PAUSED_NOTICE =
   "New submissions are paused since 27 December 2026. The Season 1 reports have been reviewed, and its rewards are decided.";
 
@@ -324,16 +325,15 @@ export const faq: [string, string][] = [
 
 // ---------------------------------------------------------------------------
 // Season 2: reports only through the form, signed in with GitHub, stored by
-// the Worker (workers/bounty) encrypted to a key of its own. The page shows
-// Season 2 once BOUNTY_PAUSED is false; until then it is exactly the paused
-// Season 1 page above. On the day it opens, set the dates, the tag and the
-// cap here and the same dates in workers/bounty/wrangler.toml.
+// the Worker (workers/bounty) encrypted to a key of its own. While
+// BOUNTY_PAUSED is false the page shows its rules, and the form by itself
+// between its dates. The dates are the same in workers/bounty/wrangler.toml.
 
 export interface SeasonConfig {
   number: number;
   /** ISO time it opens; null while it is not scheduled. */
   opensAt: string | null;
-  /** ISO time it closes: four weeks after it opens when left null. */
+  /** ISO time it closes: one week after it opens when left null. */
   closesAt: string | null;
   /** The frozen tag reproductions must run on. */
   tag: string;
@@ -349,10 +349,10 @@ export interface SeasonConfig {
 
 export const SEASON: SeasonConfig = {
   number: 2,
-  opensAt: null,
-  closesAt: null,
-  tag: "",
-  capZoka: null,
+  opensAt: "2027-01-20T16:00:00Z",
+  closesAt: "2027-01-27T16:00:00Z",
+  tag: "v5.6.4 (ZKAPriv: v4.2.8)",
+  capZoka: "17,875",
   closed: false,
   keyFingerprint: "34A3 70A0 868A 6C55 AB0B  53F9 622E 5DBD CC08 5A1B",
   keyEncryptionId: "b63a93427c993306",
@@ -391,7 +391,7 @@ export function shownSeason(season: SeasonConfig = SEASON): SeasonConfig {
   return typeof cap === "string" && cap.trim() ? { ...season, capZoka: cap.trim() } : season;
 }
 
-export const SEASON_LENGTH_MS = 28 * 24 * 60 * 60 * 1000;
+export const SEASON_LENGTH_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type SeasonStatus = "upcoming" | "open" | "closed";
 
@@ -437,19 +437,18 @@ export function season2Headline(season: SeasonConfig = shownSeason()): string {
 }
 
 /**
- * The Ecosystem menu's line for the bug bounty: `today` (the line it has
- * now) until Season 2 is open; while it is open, or in a preview, the
- * season's Critical amount, and no figure while the cap is not set.
+ * The Ecosystem menu's line for the bug bounty, read each time the menu
+ * renders: the day the season opens, its Critical amount while the form is
+ * open (or in a preview), and that it is closed once it is over.
  */
-export function bountyMenuLine(
-  today: string,
-  season: SeasonConfig = shownSeason(),
-  now = Date.now(),
-  paused = BOUNTY_PAUSED,
-  preview = bountyPreview(),
-): string {
-  if (!preview && !seasonOpen(season, now, paused)) return today;
-  return season.capZoka ? `Up to ${seasonAmount("Critical", season).amount} ZOKA · report form` : "Season 2 · report form";
+export function bountyMenuLine(season: SeasonConfig = shownSeason(), now = Date.now(), paused = BOUNTY_PAUSED, preview = bountyPreview()): string {
+  const name = `Season ${season.number}`;
+  if (preview || seasonOpen(season, now, paused)) {
+    return `${season.capZoka ? `Up to ${seasonAmount("Critical", season).amount} ZOKA` : name} · report form`;
+  }
+  if (paused) return "Submissions paused";
+  if (seasonStatus(season, now) === "closed") return `${name} · closed`;
+  return season.opensAt ? `${name} · opens ${dayMonth(Date.parse(season.opensAt))}` : `${name} · opens soon`;
 }
 
 const blocks = (height: number) => height.toLocaleString("en-US");
@@ -464,7 +463,12 @@ export const PAYOUT_BLOCK = 22_000;
 const DEADLINE = `mainnet block ${blocks(PAYOUT_DEADLINE_BLOCK)}`;
 
 /** Root causes already known: a report of one of them counts as a duplicate. */
-export const knownIssues: { id: string; component: string; title: string; fixedIn: string }[] = [];
+export const knownIssues: { id: string; component: string; title: string; fixedIn: string }[] = [
+  { id: "S1", component: "All", title: "Every Season 1 finding in the Hall of fame, on this page", fixedIn: "As listed there" },
+  { id: "K-01", component: "Node & networking", title: "The public API's shared quotas can be used up with many invalid requests", fixedIn: "After the launch" },
+  { id: "K-02", component: "Node & networking", title: "Side branches are stored without a limit, each block paid with its proof of work", fixedIn: "After the launch" },
+  { id: "K-03", component: "Node & networking", title: "Many new short address records, each with its work stamp, push out the oldest ones", fixedIn: "After the launch" },
+];
 
 export const season2Steps: [string, string, string][] = [
   ["01", "Sign in with GitHub", "Your account must be at least 180 days old. We read only its public profile: the id, the login and when it was created."],

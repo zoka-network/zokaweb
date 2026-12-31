@@ -8,7 +8,7 @@ import "@/components/zoka/home.css";
 // and the web wallet do in their code, and what the servers the team runs can
 // see. The menu and the footer go back to the home page's sections.
 
-export const PRIVACY_UPDATED = "25 December 2026";
+export const PRIVACY_UPDATED = "31 December 2026";
 export const PRIVACY_CONTACT = "zokanetwork@proton.me";
 
 const toSection = (key: SectionKey) => window.location.assign(`/#${key}`);
@@ -147,7 +147,27 @@ const Privacy = () => {
             The mining pool receives your payout address, worker name and IP address, and shows public statistics per
             address.
           </li>
-          <li>This website uses no cookies and no analytics.</li>
+          <li>This website uses no analytics, and no cookies other than those of the bug bounty's sign-in.</li>
+        </ul>
+
+        <h2>The bug bounty</h2>
+        <ul className="privacy-list">
+          <li>
+            To report a vulnerability you sign in with GitHub. We read only your public profile and keep its id, its login
+            and the date the account was created. We ask GitHub for no permissions and do not keep its token. The sign-in
+            uses two cookies: one while it finishes, for 10 minutes at most, and one for your session, for 7 days or until
+            you sign out.
+          </li>
+          <li>
+            Your browser encrypts the report and your payout address before sending them, and only the project can open
+            them. In the clear we keep what your account page shows of each report: its number, time, component, claimed
+            severity, tag, whether you ran the reproduction, hash, size, status and our note.
+          </li>
+          <li>IP addresses are kept only as keyed hashes, for up to two hours, to limit requests.</li>
+          <li>
+            Claiming a Season 1 reward sends your claim code and the address to pay. The code is kept only as a hash, and
+            the address together with its payment. A winner's name is published only if the winner asks for it.
+          </li>
         </ul>
 
         <h2>Children</h2>

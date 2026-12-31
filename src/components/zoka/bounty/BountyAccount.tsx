@@ -39,6 +39,8 @@ interface Props {
   /** Whether the season takes reports now (or the page is a preview). */
   formOpen: boolean;
   status: SeasonStatus;
+  /** When the season opens, as the page writes it. */
+  opens?: string;
   /** Back from GitHub without a session. */
   signinFailed?: boolean;
   recipientKey?: string;
@@ -91,7 +93,7 @@ const PayoutForm = ({ api, send, recipientKey, onSaved }: { api: string; send: t
   );
 };
 
-const BountyAccount = ({ formOpen, status, signinFailed, recipientKey = seasonKey, api = BOUNTY_API, fetcher }: Props) => {
+const BountyAccount = ({ formOpen, status, opens, signinFailed, recipientKey = seasonKey, api = BOUNTY_API, fetcher }: Props) => {
   const send = fetcher ?? window.fetch.bind(window);
   const [state, setState] = useState<State>({ kind: "loading" });
   const [notice, setNotice] = useState("");
@@ -122,8 +124,22 @@ const BountyAccount = ({ formOpen, status, signinFailed, recipientKey = seasonKe
     setState({ kind: "signed-out" });
   };
 
+  const opening = `The form opens ${opens ? `on ${opens}` : "when Season 2 does"}.`;
+
   if (state.kind === "loading") {
     return <div className="bounty-panel bounty-empty" aria-busy="true"><p>Checking your sign-in…</p></div>;
+  }
+  if (state.kind === "unavailable" && status === "upcoming") {
+    // Nothing is wrong: before the season the service may not be running yet.
+    return (
+      <div className="bounty-panel bounty-empty" role="status">
+        <p>{opening}</p>
+        <p className="bounty-hint">
+          You will sign in with GitHub, with an account at least 180 days old. Get your report ready: the tag you tested,
+          the file and line of the cause, a reproduction and the output it gave.
+        </p>
+      </div>
+    );
   }
   if (state.kind === "unavailable") {
     return (
@@ -145,6 +161,7 @@ const BountyAccount = ({ formOpen, status, signinFailed, recipientKey = seasonKe
           We read only the public profile: the id, the login and when the account was created. No permissions, no access
           to your repositories, and GitHub's token is not kept. The account must be at least 180 days old.
         </p>
+        {status === "upcoming" && <p className="bounty-hint">{opening} You can sign in now to check that your account can report.</p>}
         {signinFailed && <p className="bounty-error" role="alert">The GitHub sign-in did not finish. Try again.</p>}
         {notice && <p className="bounty-error" role="alert">{notice}</p>}
       </div>
@@ -191,7 +208,7 @@ const BountyAccount = ({ formOpen, status, signinFailed, recipientKey = seasonKe
         <BountyForm login={me.login} payoutSet={me.payoutSet} onSent={() => void load()} recipientKey={recipientKey} api={api} fetcher={fetcher} />
       ) : (
         <div className="section-notice" role="status">
-          <span>{status === "closed" ? "Season 2 is closed: it takes no new reports." : "The form opens when Season 2 does."}</span>
+          <span>{status === "closed" ? "Season 2 is closed: it takes no new reports." : opening}</span>
         </div>
       )}
 

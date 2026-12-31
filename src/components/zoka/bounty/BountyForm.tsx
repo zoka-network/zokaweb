@@ -185,7 +185,7 @@ const BountyForm = ({ login, payoutSet, onSent, recipientKey = seasonKey, api = 
           </select>
         </Field>
         <Field id={id("tag")} label="Tested tag or commit" error={errors.tag} hint={tagHint}>
-          <input id={id("tag")} value={report.tag} onChange={set("tag")} maxLength={80} spellCheck={false} placeholder={SEASON.tag || "v5.6.4"} disabled={busy} {...described("tag", true)} />
+          <input id={id("tag")} value={report.tag} onChange={set("tag")} maxLength={80} spellCheck={false} placeholder={SEASON.tag.split(" ")[0] || "v5.6.4"} disabled={busy} {...described("tag", true)} />
         </Field>
         <Field id={id("rootCauseAt")} label="Root cause, file:line" error={errors.rootCauseAt} hint="Where the code goes wrong.">
           <input id={id("rootCauseAt")} value={report.rootCauseAt} onChange={set("rootCauseAt")} maxLength={200} spellCheck={false} placeholder="src/quantic/ledger.rs:412" disabled={busy} {...described("rootCauseAt", true)} />

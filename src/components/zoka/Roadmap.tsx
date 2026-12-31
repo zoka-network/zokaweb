@@ -50,8 +50,8 @@ const stages: Stage[] = [
       { text: "A pool tab in ZSilent, and support for Monero pool software" },
       {
         text: "A bug bounty: the network reviewed by its team and its users",
-        early: "Open since 23 December 2026: up to 50,000 ZOKA for a critical bug, paid from the Community treasury wallet, whose view key is public.",
-        link: { href: "#bounty", label: "Rules, rewards and the report form →" },
+        early: "Season 1 closed on 27 December 2026 with 20 winners, 28 findings and 35,750 ZOKA in rewards. Season 2 takes reports from 20 to 27 January 2027.",
+        link: { href: "#bounty", label: "Rules, rewards and winners →" },
       },
     ],
     mainnet: { name: "Zoka Quantic Mainnet", target: "Target: Q1 2027" },
