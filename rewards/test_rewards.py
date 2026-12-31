@@ -1,6 +1,9 @@
 """python -m unittest -v test_rewards"""
 
+import contextlib
+import io
 import json
+import signal
 import tempfile
 import threading
 import time
@@ -26,10 +29,13 @@ class FakeWallet:
     def __init__(self):
         self.height, self.pending, self.mined, self.sends = 100, {}, {}, []
         self.mode, self.enough, self.transactions, self.behind = "ok", True, 1, False
+        self.atoms, self.held, self.broken, self.gate = 20_000 * r.ATOMS, 0, None, None
 
     def balance(self):
+        if self.broken:
+            raise r.WalletError(self.broken)
         self.pending = {t: e for t, e in self.pending.items() if e > self.height}
-        return {"node_behind": self.behind, "pending_payments": [{"txid": t, "expiry_height": e} for t, e in self.pending.items()]}
+        return {"node_behind": self.behind, "spendable_atoms": self.atoms, "reserved_atoms": self.held, "height": self.height, "pending_payments": [{"txid": t, "expiry_height": e} for t, e in self.pending.items()]}
 
     def outgoing(self):
         return {"height": self.height, "node_behind": self.behind}, {t: {"height": h} for t, h in self.mined.items()}
@@ -42,6 +48,9 @@ class FakeWallet:
             raise r.WalletError("send: conflicting mempool nullifier")
         txid = f"{len(self.sends) + 1:064x}"
         self.sends.append((to, atoms, memo))
+        if self.gate:
+            self.gate[0].set()
+            self.gate[1].wait(10)
         self.pending[txid] = self.height + 30
         if self.mode == "cut":
             raise Cut
@@ -210,6 +219,73 @@ class WorkerTest(Base):
         self.worker.step()
         self.assertEqual(self.status(), "sent")
 
+    def test_says_from_the_first_day_whether_it_can_pay(self):
+        self.wallet.atoms = 15_000 * r.ATOMS
+        self.worker.step()
+        self.assertIn("15,000 ZOKA to spend and 15,250 are still to be paid", self.worker.problem)
+        self.wallet.atoms, self.wallet.held = 15_251 * r.ATOMS, 250 * r.ATOMS
+        self.worker.step()  # the wallet is not read at every pass
+        self.assertIsNotNone(self.worker.problem)
+        self.worker.look_at -= r.IDLE_LOOK_SECONDS
+        self.worker.moved_at -= r.DELAYED_SECONDS + 1
+        self.assertTrue(self.worker.delayed())  # nobody waits, but it could not pay
+        self.worker.step()
+        self.assertIsNone(self.worker.problem)
+        self.assertFalse(self.worker.delayed())
+        self.wallet.broken = "balance: Permission denied"
+        self.worker.look_at -= r.IDLE_LOOK_SECONDS
+        self.worker.step()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            r.main(["summary", "--data", self.dir.name])
+        self.assertIn("wallet: 15,251 ZOKA to spend and 250 held until its last payment is in a block, at block 100, read 0 minutes ago", out.getvalue())
+        self.assertIn("waiting: balance: Permission denied", out.getvalue())
+
+    def test_once_closed_only_the_claimed_rewards_are_owed(self):
+        self.claim()
+        self.assertEqual((self.store.owed(), self.store.owed(closed=True)), (15_250 * r.ATOMS, 15_000 * r.ATOMS))
+        self.worker.step(), self.wallet.mine(), self.worker.step()
+        self.wallet.height, self.wallet.atoms = self.config.closes_at, 0
+        self.worker.step(), self.worker.step()
+        self.assertEqual((self.status(), self.worker.problem), ("paid", None))
+
+    def test_says_when_the_payments_stand_still(self):
+        def later():
+            self.worker.moved_at -= r.DELAYED_SECONDS + 1
+
+        later(), self.worker.step()
+        self.assertFalse(self.worker.delayed())  # nobody waits
+        self.claim(), later(), self.worker.step()
+        self.assertFalse(self.worker.delayed())  # it was sent
+        later(), self.worker.step()
+        self.assertTrue(self.worker.delayed())
+        self.wallet.mine(), self.worker.step()
+        self.assertFalse(self.worker.delayed())
+        self.claim(OTHER, 2.0)
+        self.wallet.broken = "balance: Permission denied"
+        later(), self.worker.step()
+        self.assertTrue(self.worker.delayed())
+
+    def test_a_stop_waits_for_the_payment_being_made(self):
+        self.claim()
+        self.wallet.gate = threading.Event(), threading.Event()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), r.make_handler(r.App(self.config, self.store, self.wallet, self.worker)))
+        before = [signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)]
+
+        def stop():
+            self.wallet.gate[0].wait(10)
+            signal.raise_signal(signal.SIGINT)
+            time.sleep(0.8)
+            self.wallet.gate[1].set()
+
+        threading.Thread(target=stop, daemon=True).start()
+        try:
+            r.serve(server, self.worker)
+        finally:
+            for number, handler in zip((signal.SIGINT, signal.SIGTERM), before):
+                signal.signal(number, handler)
+        self.assertEqual((self.status(), len(self.wallet.sends)), ("sent", 1))
+
 
 class HttpTest(Base):
     def setUp(self):
@@ -278,6 +354,19 @@ class HttpTest(Base):
         self.assertEqual(self.ask("claim", {"code": CODE, "address": "0x12"})[0], 400)
         self.assertEqual(self.status(), "open")
 
+    def test_many_at_once_wait_for_their_turn(self):
+        for _ in range(r.ADDRESS_CHECKS):
+            self.app.checks.acquire()
+        threading.Timer(0.3, self.app.checks.release).start()
+        self.assertEqual(self.ask("claim", {"code": CODE, "address": SHORT})[0], 200)
+
+    def test_says_when_payments_are_delayed(self):
+        self.assertIs(self.ask("status")[1]["delayed"], False)
+        self.assertIs(self.ask("claim", {"code": CODE, "address": SHORT})[1]["delayed"], False)
+        self.worker.moved_at -= r.DELAYED_SECONDS + 1
+        self.assertIs(self.ask("status")[1]["delayed"], True)
+        self.assertIs(self.ask("check", {"code": CODE})[1]["delayed"], True)
+
     def test_guessing_codes_is_cut_short(self):
         for _ in range(10):
             self.assertEqual(self.ask("check", {"code": "ZC-0000-0000-0000"})[0], 404)
@@ -291,7 +380,8 @@ class HttpTest(Base):
         self.assertEqual(self.ask("claim", {"code": CODE, "address": SHORT}, origin="https://zoka.example")[0], 403)
         self.assertEqual(self.ask("claim", {"code": CODE, "address": SHORT}, origin=None)[0], 403)
         self.assertEqual(self.ask("claim", ["x"])[0], 400)
-        self.assertEqual(self.ask("claim", {"code": "x" * 9000})[0], 413)
+        for size in (9_000, 60_000):
+            self.assertEqual(self.ask("claim", {"code": "x" * size})[0], 413)
         self.assertEqual(self.ask("nothing", {})[0], 404)
         self.assertEqual(self.status(), "open")
 

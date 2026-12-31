@@ -27,6 +27,7 @@ import ipaddress
 import json
 import os
 import re
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -45,8 +46,12 @@ CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 ADDRESS = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{40,3000}$")
 REF = re.compile(r"^[A-Za-z0-9._#:-]{1,64}$")
 MAX_BODY = 8192
+# Read of a body too big before it is refused, and the seconds a body may take.
+MAX_DRAIN = 1 << 16
+BODY_TIMEOUT = 5
 SOCKET_TIMEOUT = 30
-# Address checks that may wait on the node at once.
+# Address checks that may wait on the node at once, and how long one more waits
+# for its turn: only a winner's own code gets this far.
 ADDRESS_CHECKS = 8
 ADDRESS_CHECK_SECONDS = 30
 # Blocks on top of a payment before it counts as paid for good.
@@ -55,6 +60,11 @@ CONFIRMATIONS = 10
 PAYMENT_LIFETIME = 30
 # Blocks past a payment's expiry before it is taken as never mined.
 EXPIRY_MARGIN = 10
+# How often the wallet is read while nobody claims (more often while it cannot
+# pay), and how long the payments may stand still before the page and the
+# status say they are delayed.
+IDLE_LOOK_SECONDS, PROBLEM_LOOK_SECONDS = 3600, 300
+DELAYED_SECONDS = 45 * 60
 ENGINE_ENV = ("ZOKA_MAINNET_OPENING", "ZOKA_CHECKPOINT_AUTHORITY_FILE", "ZOKA_PRE_GENESIS", "SYSTEMROOT")
 
 
@@ -130,7 +140,8 @@ class Store:
                 txid TEXT PRIMARY KEY,
                 ref TEXT NOT NULL,
                 seen_at REAL NOT NULL
-            );"""
+            );
+            CREATE TABLE IF NOT EXISTS facts (name TEXT PRIMARY KEY, value TEXT NOT NULL);"""
         )
 
     def close(self) -> None:
@@ -221,6 +232,18 @@ class Store:
         with self.lock:
             return [dict(r) for r in self.db.execute(
                 "SELECT status, COUNT(*) AS rewards, SUM(amount_atoms) AS atoms FROM rewards GROUP BY status")]
+
+    def owed(self, closed: bool = False) -> int:
+        """What the wallet still has to pay: until claims close, also what nobody claimed."""
+        due = ("queued", "sending") if closed else ("open", "queued", "sending")
+        return sum(row["atoms"] for row in self.summary() if row["status"] in due)
+
+    def note(self, name: str, value) -> None:
+        self.run("INSERT INTO facts(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", name, json.dumps(value))
+
+    def noted(self, name: str):
+        row = self.one("SELECT value FROM facts WHERE name=?", name)
+        return json.loads(row["value"]) if row else None
 
 
 # ── The wallet engine and the node ──────────────────────────────────────────
@@ -343,24 +366,60 @@ class Worker:
         self.config, self.store, self.wallet = config, store, wallet
         self.stop, self.wake = threading.Event(), threading.Event()
         self.problem: Optional[str] = None
+        self.moved_at = time.time()
+        self.look_at = 0.0
+
+    def set_problem(self, reason: Optional[str]) -> None:
+        if reason != self.problem:
+            log(f"waiting: {reason}" if reason else "going on")
+            self.store.note("problem", reason)
+        self.problem = reason
 
     def hold(self, reason: str, wait: float) -> float:
-        if reason != self.problem:
-            log(f"waiting: {reason}")
-        self.problem = reason
+        self.set_problem(reason)
         return wait
+
+    def delayed(self) -> bool:
+        """For a while no payment has left or been mined with someone waiting, or none could be made."""
+        return time.time() - self.moved_at > DELAYED_SECONDS
+
+    def read_wallet(self) -> dict:
+        balance = self.wallet.balance()
+        self.store.note("wallet", {"atoms": balance.get("spendable_atoms"), "held": balance.get("reserved_atoms"),
+                                   "height": balance.get("height"), "at": time.time()})
+        return balance
+
+    def look(self) -> None:
+        """Reads the wallet while nobody claims. The log and `summary` say from
+        the first day whether it can pay, and the first claim finds it in step."""
+        try:
+            balance = self.read_wallet()
+        except WalletError as exc:
+            return self.set_problem(str(exc))
+        closed = int(balance.get("height") or 0) >= self.config.closes_at
+        have, owed = int(balance.get("spendable_atoms") or 0), self.store.owed(closed)
+        if have < owed:
+            return self.set_problem(f"the wallet has {format_zoka(have)} ZOKA to spend and {format_zoka(owed)} are still to be paid")
+        if self.look_at == 0 or self.problem:
+            log(f"the wallet is ready: {format_zoka(have)} ZOKA to spend, {format_zoka(owed)} still to be paid")
+        self.set_problem(None)
 
     def step(self) -> float:
         """One pass. Returns how long to wait before the next one."""
         flying, waiting = self.store.in_flight(), self.store.sent()
         queued = self.store.next_queued()
         if not (flying or waiting or queued):
-            self.problem = None
+            now = time.time()
+            if now - self.look_at >= (PROBLEM_LOOK_SECONDS if self.problem else IDLE_LOOK_SECONDS):
+                self.look()
+                self.look_at = now
+            if not self.problem:
+                self.moved_at = now
             return 60
         if (self.config.data / "paused").exists():
             return self.hold("paused by the file 'paused'", 30)
         try:
-            balance = self.wallet.balance()
+            balance = self.read_wallet()
             history, outgoing = self.wallet.outgoing()
         except WalletError as exc:
             return self.hold(str(exc), 30)
@@ -378,6 +437,7 @@ class Worker:
                 txid = strangers[0]
                 expiry = pending.get(txid) or int(outgoing[txid]["height"]) + PAYMENT_LIFETIME
                 self.store.set_sent(flying["ref"], txid, expiry, time.time())
+                self.moved_at = time.time()
                 log(f"{flying['ref']}: its payment had left, tx {txid[:16]}")
                 return 1
             if not strangers:
@@ -392,9 +452,11 @@ class Worker:
             if mined:
                 if height - int(mined["height"]) + 1 >= CONFIRMATIONS:
                     self.store.run("UPDATE rewards SET status='paid', height=? WHERE ref=?", mined["height"], row["ref"])
+                    self.moved_at = time.time()
                     log(f"{row['ref']}: paid in block {mined['height']}")
                 elif row["height"] != mined["height"]:
                     self.store.run("UPDATE rewards SET height=? WHERE ref=?", mined["height"], row["ref"])
+                    self.moved_at = time.time()
             elif row["txid"] not in pending and row["expiry"] and height > int(row["expiry"]) + EXPIRY_MARGIN:
                 self.store.set_status(row["ref"], "queued")
                 log(f"{row['ref']}: tx {row['txid'][:16]} expired without a block, back to the queue")
@@ -402,7 +464,7 @@ class Worker:
                 self.store.run("UPDATE rewards SET height=NULL WHERE ref=?", row["ref"])
 
         if pending or not queued:
-            self.problem = None
+            self.set_problem(None)
             return 15
         try:
             quote = self.wallet.estimate(queued["amount_atoms"])
@@ -412,7 +474,7 @@ class Worker:
             return self.hold("the rewards wallet cannot cover the next payment", 60)
         if quote.get("transactions") != 1:
             return self.hold("the next payment needs several transactions: join the wallet's notes first", 300)
-        self.problem = None
+        self.set_problem(None)
         ref = queued["ref"]
         self.store.set_status(ref, "sending")
         try:
@@ -423,6 +485,7 @@ class Worker:
             return 5  # the next pass finds out what became of it
         if isinstance(txid, str) and re.fullmatch(r"[0-9a-f]{64}", txid):
             self.store.set_sent(ref, txid, int(reply.get("height") or height) + PAYMENT_LIFETIME, time.time())
+            self.moved_at = time.time()
             log(f"{ref}: sent {format_zoka(queued['amount_atoms'])} ZOKA, tx {txid[:16]}")
         return 5
 
@@ -491,6 +554,7 @@ def reward_body(app: App, row: dict) -> dict:
         "amount": format_zoka(row["amount_atoms"]),
         "status": "queued" if status == "sending" else status,
         "ahead": app.store.ahead_of(row) if status == "queued" else 0,
+        "delayed": status in ("queued", "sending", "sent") and app.worker.delayed(),
         "to": masked(row["short_address"]),
         "txid": row["txid"] if status in ("sent", "paid") else None,
         "height": row["height"] if status in ("sent", "paid") else None,
@@ -503,7 +567,7 @@ def window(app: App) -> dict:
     c = app.config
     state = ("unavailable" if height is None else "before" if height < c.opens_at
              else "closed" if height >= c.closes_at else "paused" if paused else "open")
-    return {"state": state, "height": height, "opens_at": c.opens_at, "closes_at": c.closes_at}
+    return {"state": state, "height": height, "opens_at": c.opens_at, "closes_at": c.closes_at, "delayed": app.worker.delayed()}
 
 
 def make_handler(app: App):
@@ -545,7 +609,20 @@ def make_handler(app: App):
                 return self.reply(200, window(app))
             return self.refuse(404, "not found")
 
+        def body(self) -> Optional[bytes]:
+            """The request's body, or None if its size is wrong. It is read before
+            any answer: a connection closed on unread bytes can lose the answer."""
+            try:
+                length = max(0, int(self.headers.get("Content-Length", "0")))
+            except ValueError:
+                length = 0
+            self.connection.settimeout(BODY_TIMEOUT)
+            data = self.rfile.read(min(length, MAX_DRAIN))
+            self.connection.settimeout(SOCKET_TIMEOUT)
+            return data if 0 < length <= MAX_BODY else None
+
         def do_POST(self):
+            raw = self.body()
             path = urllib.parse.urlsplit(self.path).path
             if path not in ("/rewards/check", "/rewards/claim"):
                 return self.refuse(404, "not found")
@@ -557,14 +634,10 @@ def make_handler(app: App):
             app.requests.add(ip, now)
             if app.misses.full(ip, now):
                 return self.refuse(429, "Too many codes that do not exist. Try again in an hour.")
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-            except ValueError:
-                length = 0
-            if not 0 < length <= MAX_BODY:
+            if raw is None:
                 return self.refuse(413, "The request is too big.")
             try:
-                body = json.loads(self.rfile.read(length))
+                body = json.loads(raw)
             except ValueError:
                 return self.refuse(400, "Send JSON.")
             if "application/json" not in self.headers.get("Content-Type", "") or not isinstance(body, dict):
@@ -590,7 +663,7 @@ def make_handler(app: App):
             address = address.strip() if isinstance(address, str) else ""
             if not ADDRESS.match(address):
                 return self.refuse(400, "Paste your wallet's mainnet address. It starts with ZQ.", "address")
-            if not app.checks.acquire(blocking=False):
+            if not app.checks.acquire(timeout=ADDRESS_CHECK_SECONDS):
                 return self.refuse(503, "The service is busy. Try again in a minute.")
             try:
                 short, full = app.resolve(app.config, app.wallet, address)
@@ -651,6 +724,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         for row in rows:
             print(f"{row['status']:8} {row['rewards']:4} {format_zoka(row['atoms']):>12} ZOKA")
         print(f"{'total':8} {sum(r['rewards'] for r in rows):4} {format_zoka(sum(r['atoms'] for r in rows)):>12} ZOKA")
+        seen, problem = store.noted("wallet"), store.noted("problem")
+        if seen:
+            held = f" and {format_zoka(seen['held'])} held until its last payment is in a block" if seen.get("held") else ""
+            print(f"wallet: {format_zoka(seen['atoms'] or 0)} ZOKA to spend{held}, at block {seen['height']}, read {(time.time() - seen['at']) / 60:.0f} minutes ago")
+        if problem:
+            print(f"waiting: {problem}")
         return 0
     host, _, port = a.listen.rpartition(":")
     if not ipaddress.ip_address(host).is_loopback:
@@ -659,18 +738,33 @@ def main(argv: Optional[list[str]] = None) -> int:
         p.error("the wallet password is needed (systemd credential 'password')")
     wallet = Wallet(config)
     worker = Worker(config, store, wallet)
-    threading.Thread(target=worker.run, name="rewards-worker", daemon=True).start()
     server = ThreadingHTTPServer((host, int(port)), make_handler(App(config, store, wallet, worker)))
     server.daemon_threads = True
     log(f"rewards on {a.listen}, claims from block {config.opens_at:,} to {config.closes_at:,}")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
+    serve(server, worker)
+    return 0
+
+
+def serve(server: ThreadingHTTPServer, worker: Worker) -> None:
+    """Runs until it is told to stop, and then finishes the payment it is
+    making: one cut between the wallet's file and the node is never sent, and
+    everybody behind it waits until it expires."""
+    paying = threading.Thread(target=worker.run, name="rewards-worker", daemon=True)
+
+    def stop(*_) -> None:
         worker.stop.set()
         worker.wake.set()
-    return 0
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    paying.start()
+    server.serve_forever()
+    server.server_close()
+    if paying.is_alive():
+        log("stopping: finishing what the wallet is doing")
+        paying.join()
+    log("stopped")
 
 
 if __name__ == "__main__":

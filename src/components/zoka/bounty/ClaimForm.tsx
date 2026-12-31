@@ -14,6 +14,7 @@ import { CLAIM_OPENS_BLOCK, PAYOUT_DEADLINE_BLOCK } from "./program";
 const REWARDS_API = (import.meta.env.VITE_REWARDS_API as string | undefined)?.replace(/\/+$/, "") || "https://api.zoka.network/rewards";
 const ASKS_SERVICE = MAINNET_LIVE || Boolean(import.meta.env.VITE_REWARDS_API);
 const FOLLOW_MS = 20_000;
+const WAIT_MS = 60_000;
 
 type Window = "loading" | "before" | "open" | "closed" | "paused" | "unavailable";
 interface Payment {
@@ -25,6 +26,8 @@ interface Payment {
   txid: string | null;
   height: number | null;
   short_address?: string;
+  /** No payment has gone out or been mined for a while. */
+  delayed?: boolean;
 }
 
 interface Props {
@@ -33,6 +36,7 @@ interface Props {
   /** False before the mainnet: the form shows, disabled, and nothing is asked. */
   live?: boolean;
   followMs?: number;
+  waitMs?: number;
 }
 
 const blocks = (height: number) => height.toLocaleString("en-US");
@@ -64,9 +68,10 @@ const NOTICE: Record<Exclude<Window, "open" | "loading">, string> = {
   unavailable: OFFLINE,
 };
 
-const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs = FOLLOW_MS }: Props) => {
+const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs = FOLLOW_MS, waitMs = WAIT_MS }: Props) => {
   const uid = useId();
   const [state, setState] = useState<Window>(live ? "loading" : "before");
+  const [height, setHeight] = useState<number | null>(null);
   const [code, setCode] = useState("");
   const [address, setAddress] = useState("");
   const [errors, setErrors] = useState<{ code?: string; address?: string }>({});
@@ -77,18 +82,25 @@ const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs =
 
   const send = useCallback<typeof fetch>((input, init) => (fetcher ?? window.fetch)(input, init), [fetcher]);
 
+  // Asks until claims are open, so a page left waiting opens by itself.
+  const settled = state === "open" || state === "closed";
   useEffect(() => {
-    if (!live) return;
+    if (!live || settled) return;
     let current = true;
-    send(`${api}/status`)
-      .then(async (response) => {
-        const answer = response.ok ? await response.json() : null;
-        const known = ["before", "open", "closed", "paused"].includes(answer?.state);
-        if (current) setState(known ? answer.state : "unavailable");
-      })
-      .catch(() => current && setState("unavailable"));
-    return () => { current = false; };
-  }, [api, live, send]);
+    const look = () =>
+      send(`${api}/status`)
+        .then(async (response) => {
+          const answer = response.ok ? await response.json() : null;
+          const known = ["before", "open", "closed", "paused"].includes(answer?.state);
+          if (!current) return;
+          setState(known ? answer.state : "unavailable");
+          setHeight(typeof answer?.height === "number" ? answer.height : null);
+        })
+        .catch(() => current && setState("unavailable"));
+    look();
+    const timer = window.setInterval(look, waitMs);
+    return () => { current = false; window.clearInterval(timer); };
+  }, [api, live, send, settled, waitMs]);
 
   // Follows the payment until it is final. A failed look is tried again.
   const following = payment !== null && payment.status !== "paid";
@@ -158,13 +170,16 @@ const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs =
           {status === "sent" && (payment.height ? `In mainnet block ${blocks(payment.height)}. Your wallet shows it already; a few more blocks make it final.` : "On its way to the next block.")}
           {status === "paid" && `Final, in mainnet block ${blocks(payment.height ?? 0)}. Thank you for making Zoka safer.`}
         </p>
+        {payment.delayed && status !== "paid" && (
+          <p className="bounty-hint">Payments are taking longer than usual right now. Yours is safe and goes out by itself: there is nothing to do again.</p>
+        )}
         <dl className="bounty-summary bounty-facts">
           <div><dt>Reward</dt><dd>{payment.ref}</dd></div>
           {payment.to && <div><dt>To</dt><dd><code>{payment.to}</code></dd></div>}
           {payment.txid && <div><dt>Transaction</dt><dd><code className="break-all">{payment.txid}</code></dd></div>}
         </dl>
         {payment.txid && payment.height && (
-          <a className="text-link" href={`${MAINNET_EXPLORER_URL}/tx/${payment.txid}`} target="_blank" rel="noopener noreferrer">
+          <a className="text-link" href={`${MAINNET_EXPLORER_URL}/tx/${payment.txid}?block=${payment.height}`} target="_blank" rel="noopener noreferrer">
             See it in the explorer
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
@@ -197,7 +212,12 @@ const ClaimForm = ({ api = REWARDS_API, fetcher, live = ASKS_SERVICE, followMs =
   const disabled = busy || !(open || state === "closed");
   return (
     <form className="bounty-card bounty-claim" onSubmit={check} noValidate aria-busy={busy || state === "loading"}>
-      {state !== "open" && <p className="bounty-hint" role="status">{state === "loading" ? "Asking the rewards service…" : NOTICE[state]}</p>}
+      {state !== "open" && (
+        <p className="bounty-hint" role="status">
+          {state === "loading" ? "Asking the rewards service…" : NOTICE[state]}
+          {state === "before" && height !== null && ` The chain is at block ${blocks(height)} now; this form opens by itself.`}
+        </p>
+      )}
       <div className="bounty-grid">
         <Field id={`${uid}-code`} label="Claim code" error={errors.code} hint="The one in our email to you.">
           <input id={`${uid}-code`} value={code} onChange={(e) => setCode(e.target.value)} maxLength={24} spellCheck={false} autoComplete="off" placeholder="ZC-XXXX-XXXX-XXXX" disabled={disabled} />

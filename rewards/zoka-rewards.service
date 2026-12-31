@@ -8,11 +8,17 @@ Type=simple
 User=zoka-rewards
 Group=zoka-rewards
 WorkingDirectory=/var/lib/zoka-rewards
+# The engine run by hand as root leaves files the service cannot open: they
+# are taken back at every start.
+ExecStartPre=+/usr/bin/chown -R zoka-rewards:zoka-rewards /var/lib/zoka-rewards
 ExecStart=/usr/bin/python3 /opt/zoka-rewards/rewards.py serve --data /var/lib/zoka-rewards --network mainnet --zoka /usr/local/bin/zoka-mainnet --api http://127.0.0.1:9240 --listen 127.0.0.1:9310 --opens-at 5000 --closes-at 20000
 # The wallet password, read by systemd from a root-only file.
 LoadCredential=password:/root/rewards.password
 Restart=on-failure
 RestartSec=15
+# On a stop only the service is told: it lets the engine finish the payment.
+KillMode=mixed
+TimeoutStopSec=300
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict

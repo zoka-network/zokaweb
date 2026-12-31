@@ -743,7 +743,7 @@ describe("the Season 1 claim", () => {
     expect(calls.filter((c) => c.route === "/claim")).toEqual([{ route: "/claim", body: { code: CODE, address: ADDRESS } }]);
     now.payment = { ...base, status: "sent", to: "ZQ3cbjBp…vroH3", txid: TXID, height: 5102 };
     expect(await screen.findByText(/In mainnet block 5,102/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /see it in the explorer/i })).toHaveAttribute("href", `https://explorer.zoka.network/tx/${TXID}`);
+    expect(screen.getByRole("link", { name: /see it in the explorer/i })).toHaveAttribute("href", `https://explorer.zoka.network/tx/${TXID}?block=5102`);
     // A failed look changes nothing.
     now.down = true;
     await new Promise((resolve) => setTimeout(resolve, 60));
@@ -810,6 +810,31 @@ describe("the Season 1 claim", () => {
     render(<ClaimForm live api={API} fetcher={fetcher} />);
     expect(await screen.findByRole("button", { name: "See my payment" })).toBeEnabled();
     expect(screen.queryByLabelText(/your mainnet address/i)).not.toBeInTheDocument();
+  });
+
+  it("opens by itself on the page left waiting, and then stops asking", async () => {
+    const { now, fetcher } = service("before");
+    const asked = vi.fn(fetcher);
+    render(<ClaimForm live api={API} fetcher={asked as typeof fetch} waitMs={20} />);
+    expect(await screen.findByText(/The chain is at block 5,100 now; this form opens by itself/)).toBeInTheDocument();
+    now.down = true;
+    expect(await screen.findByText(/cannot be reached/)).toBeInTheDocument();
+    now.down = false;
+    now.state = "open";
+    await waitFor(() => expect(screen.getByLabelText(/claim code/i)).toBeEnabled());
+    const looks = asked.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(asked).toHaveBeenCalledTimes(looks);
+  });
+
+  it("says so when payments take longer than usual", async () => {
+    const { now, fetcher } = service();
+    now.payment = { ...base, status: "queued", ahead: 3, to: "ZQ3cbjBp…vroH3", delayed: true };
+    render(<ClaimForm live api={API} fetcher={fetcher} followMs={20} />);
+    await fill(CODE, "");
+    expect(await screen.findByText(/taking longer than usual/)).toBeInTheDocument();
+    now.payment = { ...now.payment, delayed: false };
+    await waitFor(() => expect(screen.queryByText(/taking longer than usual/)).not.toBeInTheDocument());
   });
 
   it("asks nothing before the mainnet, on the page as it is published", async () => {
