@@ -97,7 +97,7 @@ describe("exportar.mjs", () => {
     const message = await seal(fullReport("Secret title"));
     await db.insertReport(
       { id: "ZB-AAAAAA", githubId: 1, receivedAt: T0, component: "Checkpoints", severity: "High", tag: "v5.7.0", ran: true, sha256: toHex(await sha256(message)), size: message.length, status: "received", note: "", message },
-      { since: 0, perDay: 9, maxOpen: 9 },
+      { since: 0, perDay: 9, maxOpen: 9, everyone: 99 },
     );
 
     const out = path.join(folder(), "export");
@@ -178,7 +178,7 @@ describe("descifrar.mjs", () => {
     const add = async (id: string, githubId: number, receivedAt: number, message: string, status = "received", sha?: string) =>
       db.insertReport(
         { id, githubId, receivedAt, component: "Checkpoints", severity: "High", tag: "v5.7.0", ran: true, sha256: sha ?? toHex(await sha256(message)), size: message.length, status, note: "", message },
-        { since: 0, perDay: 99, maxOpen: 99 },
+        { since: 0, perDay: 99, maxOpen: 99, everyone: 999 },
       );
     await db.saveAccount(1, "ada", T0 - 900 * 24 * HOUR, T0);
     await db.saveAccount(2, "bob", T0 - 400 * 24 * HOUR, T0);

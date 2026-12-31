@@ -67,10 +67,14 @@ export class MemoryDB implements DB {
     return { today, open };
   }
 
+  async countAll(since: number) {
+    return [...this.reports.values()].filter((report) => report.receivedAt >= since).length;
+  }
+
   async insertReport(report: StoredReport, limits: Limits) {
     if (this.reports.has(report.id)) throw new Error("UNIQUE constraint failed: reports.id");
     const { today, open } = await this.countReports(report.githubId, limits.since);
-    if (today >= limits.perDay || open >= limits.maxOpen) return false;
+    if (today >= limits.perDay || open >= limits.maxOpen || (await this.countAll(limits.since)) >= limits.everyone) return false;
     this.reports.set(report.id, { ...report });
     return true;
   }

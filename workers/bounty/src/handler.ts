@@ -67,6 +67,8 @@ export interface Limits {
   since: number;
   perDay: number;
   maxOpen: number;
+  /** Reports of all the accounts together since `since`. */
+  everyone: number;
 }
 
 /** What the Worker keeps. D1 in production (d1.ts), memory in tests (memory-db.ts). */
@@ -80,7 +82,9 @@ export interface DB {
   /** Adds +1 or -1 to the invalid count, never below 0, and bans the account once it reaches `banAt`. */
   addInvalid(githubId: number, delta: 1 | -1, banAt: number): Promise<void>;
   countReports(githubId: number, since: number): Promise<{ today: number; open: number }>;
-  /** Inserts the report unless, at that moment, the account is over one of its limits. */
+  /** Reports of all the accounts since `since`. */
+  countAll(since: number): Promise<number>;
+  /** Inserts the report unless, at that moment, it is over one of the limits. */
   insertReport(report: StoredReport, limits: Limits): Promise<boolean>;
   getReport(id: string): Promise<StoredReport | null>;
   listReports(githubId: number): Promise<ReportSummary[]>;
@@ -223,6 +227,19 @@ async function underLimit(kv: KV, key: string, max: number, ttl: number): Promis
   if (value >= max) return false;
   await kv.put(key, String(value + 1), { expirationTtl: ttl });
   return true;
+}
+
+/**
+ * KV only slows abuse down, and it refuses writes when its own quota is used
+ * up. The limits that count are in the database, so a failure here never
+ * costs a researcher the place of their report.
+ */
+async function unlessKvFails(check: Promise<boolean>): Promise<boolean> {
+  try {
+    return await check;
+  } catch {
+    return true;
+  }
 }
 
 async function ipKey(config: Config, request: Request, kind: string): Promise<string> {
@@ -536,21 +553,21 @@ async function report(config: Config, request: Request): Promise<Response> {
   const allowed = eligibility(config, account);
   if (!allowed.eligible) return fail(403, "this account cannot report", allowed.reason);
   const now = config.now();
-  const limits: Limits = { since: now - DAY_MS, perDay: config.perAccountDay, maxOpen: config.maxOpen };
+  const limits: Limits = { since: now - DAY_MS, perDay: config.perAccountDay, maxOpen: config.maxOpen, everyone: config.dailyCap };
   const counts = await config.db.countReports(account.githubId, limits.since);
   if (counts.today >= config.perAccountDay) return fail(429, `at most ${config.perAccountDay} reports a day per account`, "try again later");
   if (counts.open >= config.maxOpen) return fail(429, `at most ${config.maxOpen} open reports per account`, "wait until some of them are closed");
+  // Counted in the database: KV takes one write a second per key, and on the
+  // opening minute everyone would be writing the same counter.
+  if ((await config.db.countAll(limits.since)) >= config.dailyCap) return fail(429, "too many reports today", "try again later");
   if (payout !== null) {
     if (account.payout !== null) return fail(409, "payout address already set");
     if (await pastPayoutDeadline(config)) return deadlinePassed(config);
   }
 
-  if (!(await spendChallenge(config, body.challenge))) return fail(409, "challenge already used");
-  if (!(await underLimit(config.kv, await ipKey(config, request, "ip"), config.perIpHour, 7200))) {
+  if (!(await unlessKvFails(spendChallenge(config, body.challenge)))) return fail(409, "challenge already used");
+  if (!(await unlessKvFails(underLimit(config.kv, await ipKey(config, request, "ip"), config.perIpHour, 7200)))) {
     return fail(429, "too many reports from this address", "try again in an hour");
-  }
-  if (!(await underLimit(config.kv, `day:${iso(now).slice(0, 10)}`, config.dailyCap, 172800))) {
-    return fail(429, "too many reports today", "try again tomorrow");
   }
 
   let id = reportId();
@@ -568,7 +585,7 @@ async function report(config: Config, request: Request): Promise<Response> {
     note: "",
     message: body.message,
   };
-  if (!(await config.db.insertReport(stored, limits))) return fail(429, "over this account's limits", "try again later");
+  if (!(await config.db.insertReport(stored, limits))) return fail(429, "over the limits", "try again later");
   const payoutSaved = payout !== null ? await config.db.setPayout(account.githubId, payout as string, now) : undefined;
 
   try {

@@ -19,7 +19,7 @@ routes = [
 name = "MAIL"
 destination_address = "zokanetwork@proton.me"
 
-# Desafíos usados y límites por IP y por día. El id sale de
+# Desafíos usados y límite por IP. El id sale de
 # `npx wrangler kv namespace create zoka-bounty`.
 [[kv_namespaces]]
 binding = "BOUNTY"
@@ -39,15 +39,20 @@ TO = "zokanetwork@proton.me"
 # 18 bits: unos 3 segundos en una PC común.
 DIFFICULTY = "18"
 MAX_BYTES = "262144"
-PER_IP_HOUR = "5"
-DAILY_CAP = "100"
+# Por conexión y por hora. Mucha gente comparte la IP en el celular; el límite
+# que manda es el de la cuenta (PER_ACCOUNT_DAY).
+PER_IP_HOUR = "20"
+# Reportes de todas las cuentas en 24 horas. Una semana entera al tope, con
+# cada reporte del tamaño máximo, son 448 MB: la base D1 gratis llega a 500.
+DAILY_CAP = "250"
 # Id de la subclave de cifrado de la clave de la Season 2 (huella
 # 34A3 70A0 868A 6C55 AB0B  53F9 622E 5DBD CC08 5A1B).
 RECIPIENT_KEY_IDS = "b63a93427c993306"
 # La season: milisegundos desde 1970, en UTC. Vacío = no abierta. Cerrar
 # antes (tope agotado): SEASON_CLOSED = "1".
-SEASON_OPENS = ""
-SEASON_CLOSES = ""
+# 20/1/2027 16:00 UTC al 27/1/2027 16:00 UTC, las mismas de program.ts.
+SEASON_OPENS = "1800460800000"
+SEASON_CLOSES = "1801065600000"
 SEASON_CLOSED = ""
 MIN_ACCOUNT_AGE_DAYS = "180"
 PER_ACCOUNT_DAY = "3"

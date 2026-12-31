@@ -57,10 +57,10 @@ const db = new MemoryDB();
 const mailbox = join(here, ".correo-local");
 mkdirSync(mailbox, { recursive: true });
 
-// The local season is open from now for four weeks unless SEASON_OPENS and
-// SEASON_CLOSES say otherwise.
+// The local season is open from now for one week, whatever wrangler.toml
+// says, unless SEASON_OPENS and SEASON_CLOSES are in the environment.
 const startedAt = Date.now();
-const time = (name, fallback) => (setting(name) ? Number(setting(name)) : fallback);
+const time = (name, fallback) => (process.env[name] ? Number(process.env[name]) : fallback);
 
 const fakeFetch = async (input, init) => {
   const url = String(input);
@@ -105,7 +105,7 @@ const config = {
     .map((o) => o.trim()),
   season: {
     opens: time("SEASON_OPENS", startedAt - 60_000),
-    closes: time("SEASON_CLOSES", startedAt + 28 * 24 * 60 * 60 * 1000),
+    closes: time("SEASON_CLOSES", startedAt + 7 * 24 * 60 * 60 * 1000),
     closed: /^(1|true|yes)$/i.test(setting("SEASON_CLOSED") ?? ""),
   },
   minAccountAgeDays: Number(setting("MIN_ACCOUNT_AGE_DAYS")),
@@ -126,15 +126,15 @@ if (process.env.BOUNTY_DEMO === "1") {
   await db.saveAccount(fakeUser.id, fakeUser.login, Date.parse(fakeUser.created_at), startedAt - 3 * 24 * hour);
   const demo = [
     ["ZB-7K2M9Q", 50, "Consensus & ledger", "Critical", "accepted", "Confirmed on the season tag. Critical, fixed in the next release."],
-    ["ZB-4H8TXA", 30, "Node & networking", "Medium", "duplicate", "Same root cause as known issue KI-03."],
+    ["ZB-4H8TXA", 30, "Node & networking", "Medium", "duplicate", "Same root cause as known issue K-02."],
     ["ZB-Q1N6RD", 6, "Wallet engine", "High", "reproducing", ""],
     ["ZB-W3C0EP", 1, "Checkpoints", "Low", "received", ""],
   ];
   for (const [id, hoursAgo, component, severity, status, note] of demo) {
     const receivedAt = startedAt - hoursAgo * hour;
     await db.insertReport(
-      { id, githubId: fakeUser.id, receivedAt, component, severity, tag: "mainnet-congelado-2812", ran: true, sha256: createHash("sha256").update(id).digest("hex"), size: 4096, status: "received", note: "", message: "demo" },
-      { since: 0, perDay: 99, maxOpen: 99 },
+      { id, githubId: fakeUser.id, receivedAt, component, severity, tag: "v5.6.4", ran: true, sha256: createHash("sha256").update(id).digest("hex"), size: 4096, status: "received", note: "", message: "demo" },
+      { since: 0, perDay: 99, maxOpen: 99, everyone: 999 },
     );
     await db.setStatus(id, status, note);
   }

@@ -2,9 +2,9 @@
 // of D1 it uses are typed here, so the tests can run the same SQL on
 // node:sqlite.
 //
-// The limits that matter (reports a day, open reports, a payout address or
-// a payout set once) are checked inside the statement that writes, so two
-// requests at the same time cannot both get through.
+// The limits that matter (reports a day, of the account and of everyone,
+// open reports, a payout address set once) are checked inside the statement
+// that writes, so two requests at the same time cannot both get through.
 
 import { openStatuses } from "../../../src/lib/bounty-meta.ts";
 import type { Account, DB, Limits, ReportSummary, StoredReport } from "./handler.ts";
@@ -102,13 +102,17 @@ export function d1Database(d1: D1Like): DB {
       );
       return { today: num(row?.today), open: num(row?.open) };
     },
+    async countAll(since) {
+      return num((await one("SELECT COUNT(*) AS n FROM reports WHERE received_at >= ?", since))?.n);
+    },
     async insertReport(r: StoredReport, limits: Limits) {
       return (
         (await changes(
           `INSERT INTO reports (id, github_id, received_at, component, severity, tag, ran, sha256, size, status, note, message)
            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
            WHERE (SELECT COUNT(*) FROM reports WHERE github_id = ? AND received_at >= ?) < ?
-             AND (SELECT COUNT(*) FROM reports WHERE github_id = ? AND status IN (${OPEN})) < ?`,
+             AND (SELECT COUNT(*) FROM reports WHERE github_id = ? AND status IN (${OPEN})) < ?
+             AND (SELECT COUNT(*) FROM reports WHERE received_at >= ?) < ?`,
           r.id,
           r.githubId,
           r.receivedAt,
@@ -126,6 +130,8 @@ export function d1Database(d1: D1Like): DB {
           limits.perDay,
           r.githubId,
           limits.maxOpen,
+          limits.since,
+          limits.everyone,
         )) === 1
       );
     },

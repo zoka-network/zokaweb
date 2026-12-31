@@ -87,12 +87,15 @@ D1 `zoka-bounty` (`schema.sql`; los tiempos en milisegundos desde 1970):
   con índice `(github_id, received_at)`
 
 `payout` y `message` son mensajes OpenPGP cifrados en el navegador. Los
-límites que importan (3 por día, 10 abiertos, la dirección una sola vez) se controlan dentro de la misma sentencia que escribe, así que dos
-pedidos a la vez no pasan los dos.
+límites que importan (3 por día y 10 abiertos por cuenta, 250 por día entre
+todas, la dirección una sola vez) se controlan dentro de la misma sentencia
+que escribe, así que dos pedidos a la vez no pasan los dos.
 
 El KV `BOUNTY` sigue con los desafíos usados y los contadores por IP (la IP
-como hash con el secreto, nunca en claro) y por día. El token de GitHub no
-se guarda en ningún lado.
+como hash con el secreto, nunca en claro). El tope diario no va ahí: KV admite
+una escritura por segundo sobre la misma clave, y en el minuto de la apertura
+todos escribirían ese contador. Si el KV falla, el reporte entra igual. El
+token de GitHub no se guarda en ningún lado.
 
 ## Configuración
 
@@ -180,10 +183,10 @@ Nada de esto está hecho: cada paso pide el OK del día.
    La última línea impresa va a `ADMIN_TOKEN_SHA256` en `wrangler.toml`.
 6. **Fechas, tag y tope**, iguales en los dos lados:
    - `wrangler.toml`: `SEASON_OPENS` y `SEASON_CLOSES` en milisegundos
-     (`node -e "console.log(Date.parse('2027-01-20T16:00:00Z'))"`); cuatro
-     semanas entre una y otra.
-   - `program.ts`: `SEASON.opensAt`, `closesAt` (o `null`: cuatro semanas),
-     `tag`, `capZoka` (escrito como en la tabla: `"17,250"`), la lista
+     (`node -e "console.log(Date.parse('2027-01-20T16:00:00Z'))"`); una
+     semana entre una y otra.
+   - `program.ts`: `SEASON.opensAt`, `closesAt` (o `null`: una semana),
+     `tag`, `capZoka` (escrito como en la tabla: `"17,875"`), la lista
      `knownIssues` y `BOUNTY_PAUSED = false`.
    - **A mano:** la línea del Roadmap (`src/components/zoka/Roadmap.tsx`,
      «Open since 23 December 2026: up to 50,000 ZOKA for a critical bug…»)

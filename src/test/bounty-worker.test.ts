@@ -11,6 +11,7 @@ import {
   equal,
   handle,
   mainnetHeightReader,
+  makeSession,
   readSession,
   type Config,
   type DB,
@@ -453,6 +454,35 @@ describe("Season 2 reports", () => {
     expect(page.reports.find((r: { id: string }) => r.id === ids[0])).toMatchObject({ status: "duplicate", note: "Same as ZB-000000" });
   });
 
+  it("takes a crowd in the opening second, up to the daily limit of everyone together", async () => {
+    // Cloudflare's KV refuses a second write to the same key within a second.
+    class StrictKV extends MemoryKV {
+      written = new Map<string, number>();
+      async put(key: string, value: string) {
+        if (this.written.get(key) === clock.now) throw new Error("KV PUT failed: 429 Too Many Requests");
+        this.written.set(key, clock.now);
+        await super.put(key, value);
+      }
+    }
+    const made = setup({ dailyCap: 5, kv: new StrictKV() });
+    const { config, clock, db } = made;
+    for (let i = 0; i < 6; i++) await db.saveAccount(5000 + i, `crowd-${i}`, START - 900 * DAY, START);
+    const cookies = await Promise.all(
+      Array.from({ length: 6 }, async (_, i) => `zb_session=${await makeSession(config, { githubId: 5000 + i, login: `crowd-${i}`, createdAt: Math.floor((START - 900 * DAY) / 1000) })}`),
+    );
+    // All from one address, as behind a phone network, and all at once.
+    const answers = await Promise.all(cookies.map((cookie) => sendReport(config, cookie)));
+    expect(answers.filter((answer) => answer.status === 200)).toHaveLength(5);
+    const refused = answers.find((answer) => answer.status !== 200)!;
+    expect(refused.status).toBe(429);
+    expect(await db.countAll(START)).toBe(5);
+    const later = await sendReport(config, cookies[answers.indexOf(refused)]);
+    expect(later.status).toBe(429);
+    expect(await later.json()).toEqual({ error: "too many reports today", detail: "try again later" });
+    clock.now += DAY + 1000;
+    expect((await sendReport(config, cookies[answers.indexOf(refused)])).status).toBe(200);
+  });
+
   it("checks the Origin of every POST", async () => {
     const { config } = setup();
     const { cookie } = await signIn(config);
@@ -681,13 +711,16 @@ describe("the Worker's storage", () => {
       const row = (id: string, receivedAt: number, status = "received") => ({
         id, githubId: 7, receivedAt, component: "Other", severity: "Low", tag: "v1", ran: false, sha256: "00", size: 3, status, note: "", message: `msg-${id}`,
       });
-      const limits = { since: 10_000, perDay: 2, maxOpen: 3 };
+      const limits = { since: 10_000, perDay: 2, maxOpen: 3, everyone: 99 };
       expect(await db.insertReport(row("ZB-AAAAAA", 9_000), limits)).toBe(true);
       expect(await db.insertReport(row("ZB-BBBBBB", 10_000), limits)).toBe(true);
       expect(await db.insertReport(row("ZB-CCCCCC", 11_000), limits)).toBe(true);
       expect(await db.insertReport(row("ZB-DDDDDD", 12_000), limits)).toBe(false);
       expect(await db.countReports(7, 10_000)).toEqual({ today: 2, open: 3 });
+      expect(await db.countAll(10_000)).toBe(2);
       await db.setStatus("ZB-AAAAAA", "fixed", "thanks");
+      // Another account, held by the limit of everyone together.
+      expect(await db.insertReport({ ...row("ZB-FFFFFF", 12_000), githubId: 8 }, { ...limits, everyone: 2 })).toBe(false);
       expect(await db.insertReport(row("ZB-DDDDDD", 12_000), { ...limits, perDay: 3 })).toBe(true);
       expect(await db.insertReport(row("ZB-EEEEEE", 13_000), { ...limits, perDay: 9 })).toBe(false);
       await expect(db.insertReport(row("ZB-AAAAAA", 13_000), { ...limits, perDay: 9, maxOpen: 9 })).rejects.toThrow();
