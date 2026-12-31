@@ -20,8 +20,9 @@ del nodo de la mainnet, y la página le habla por
 - **Dice desde el primer día si puede pagar.** Mira su billetera al arrancar y
   una vez por hora (cada 5 minutos si algo está mal), y compara lo que tiene
   con lo que falta pagar.
-- **Avisa si se atrasa.** Con alguien esperando y 45 minutos sin que salga ni
-  entre un pago, `delayed` pasa a `true` y la página se lo dice al ganador.
+- **Avisa si se atrasa.** `delayed` pasa a `true` con alguien esperando y 45
+  minutos sin que salga ni entre un pago, o si en ese tiempo no podría pagar
+  aunque nadie espere. La página se lo dice al ganador.
 
 ## Ponerlo en marcha (después del día L)
 

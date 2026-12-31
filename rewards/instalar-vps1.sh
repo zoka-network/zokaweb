@@ -42,11 +42,13 @@ curl -s --max-time 10 http://127.0.0.1:9310/rewards/status; echo
 echo "== la billetera (la primera lectura puede tardar un minuto y medio)"
 WALLET=
 for _ in $(seq 1 60); do
-    WALLET=$(journalctl -u zoka-rewards -o cat --no-pager --since "$SINCE" | grep -m1 -E "the wallet is ready|waiting: ") && break
+    # Run again with claims in line, it pays before it says it is ready.
+    WALLET=$(journalctl -u zoka-rewards -o cat --no-pager --since "$SINCE" | grep -m1 -E "the wallet is ready|waiting: |: sent " || true)
+    [ -z "$WALLET" ] || break
     sleep 3
 done
 echo "${WALLET:-sigue leyendo: mirá journalctl -u zoka-rewards}"
-case "$WALLET" in *"the wallet is ready"*) ;; *) echo "OJO: todavía no puede pagar los premios" ;; esac
+case "$WALLET" in *"waiting: "*) echo "OJO: todavía no puede pagar los premios" ;; esac
 
 if ! grep -q 'path: \^/rewards/' "$TUNNEL"; then
     cp -a "$TUNNEL" "$TUNNEL.antes-rewards-$(date +%Y%m%d-%H%M%S)"
