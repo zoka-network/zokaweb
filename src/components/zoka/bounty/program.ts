@@ -16,7 +16,7 @@ export const CONTACT = "zokanetwork@proton.me";
 /** Flip to false to reopen the report form on zoka.network. */
 export const BOUNTY_PAUSED = true;
 export const BOUNTY_PAUSED_NOTICE =
-  "New submissions are temporarily paused (27 December 2026) while we review existing reports and prepare release 5.6.0. Reports already received are still being triaged under the rules below.";
+  "New submissions are paused since 27 December 2026. The Season 1 reports have been reviewed, and its rewards are decided.";
 
 /** The project's OpenPGP key (zokanetwork@proton.me), as Proton publishes it. */
 export const KEY_FINGERPRINT = "C60B 9C20 9671 39CC 2BE8  2242 77E9 A24E 8444 9877";
@@ -107,6 +107,9 @@ export const testingRules: string[] = [
 
 export const SAFE_HARBOR = "Research done in good faith under these rules is welcome. We will not take legal action against it.";
 
+/** No instalments, in either season. */
+export const PAID_WHOLE = "Every reward is paid whole, in a single payment, whatever its amount.";
+
 export const payoutRules: string[] = [
   "The amount within each level depends on the impact and on the report: a test or a short program that reproduces the issue earns more than a description.",
   "The first report of an issue is the one rewarded. Reports of the same root cause count as one.",
@@ -114,7 +117,7 @@ export const payoutRules: string[] = [
   "Issues found on the testnet count when the same code runs on the mainnet.",
   `In the first year after the mainnet launch the program pays at most ${YEARLY_CAP} ZOKA in total, 20% of the Community wallet's ${COMMUNITY_WALLET}.`,
   "We pay once the fix has shipped, to a mainnet ZQ… address that you give us, and never before the mainnet is live.",
-  "For reports received from 27 December 2026 on, a reward above 3,000 ZOKA is paid in three equal parts: the first when it would be paid in full, the other two one and two months later.",
+  PAID_WHOLE,
   "The team and people paid to work on Zoka are not eligible.",
   "Breaking the rules for testing, using an issue against other people's funds or publishing it before the fix rules out the reward.",
 ];
@@ -293,12 +296,10 @@ const blocks = (height: number) => height.toLocaleString("en-US");
 export const CLAIM_OPENS_BLOCK = 5_000;
 /** Claims and addresses given after this mainnet block are refused, and the reward is forfeited. */
 export const PAYOUT_DEADLINE_BLOCK = 20_000;
-/** Season 2 payments go out from this block; above INSTALMENTS_ABOVE, in three equal parts at these blocks. */
-export const PAYOUT_BLOCKS = [22_000, 43_600, 65_200] as const;
-export const INSTALMENTS_ABOVE = "3,000";
+/** Season 2 payments go out from this block, each one whole. */
+export const PAYOUT_BLOCK = 22_000;
 
 const DEADLINE = `mainnet block ${blocks(PAYOUT_DEADLINE_BLOCK)}`;
-const PARTS = `blocks ${blocks(PAYOUT_BLOCKS[0])}, ${blocks(PAYOUT_BLOCKS[1])} and ${blocks(PAYOUT_BLOCKS[2])}`;
 
 /** Root causes already known: a report of one of them counts as a duplicate. */
 export const knownIssues: { id: string; component: string; title: string; fixedIn: string }[] = [];
@@ -307,7 +308,7 @@ export const season2Steps: [string, string, string][] = [
   ["01", "Sign in with GitHub", "Your account must be at least 180 days old. We read only its public profile: the id, the login and when it was created."],
   ["02", "Report with a reproduction", "The form asks for the tag you tested, the file and line of the cause, the reproduction and the output it gave. It is encrypted in your browser."],
   ["03", "We triage it", "Your account page shows each report's number, hash and time of arrival, and its status as we reproduce it."],
-  ["04", "You get paid", `Give your mainnet ZQ… address before ${DEADLINE}. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}.`],
+  ["04", "You get paid", `Give your mainnet ZQ… address before ${DEADLINE}. Payments go out automatically from block ${blocks(PAYOUT_BLOCK)}.`],
 ];
 
 export const season2Rules: string[] = [
@@ -322,7 +323,7 @@ export const season2Rules: string[] = [
   `The dates, the tag and the cap are fixed. If the cap is used up the season closes early, and reports that arrive after it are not reviewed. ${CAP_RULE}`,
   `Your payout ZQ… address is given once per account, from your account page or with a report, before ${DEADLINE}, and cannot change. The same address on two accounts means the same person.`,
   "You may use AI tools. You answer for every claim in your report.",
-  `Payment comes after the mainnet launch: automatically from block ${blocks(PAYOUT_BLOCKS[0])}, and above ${INSTALMENTS_ABOVE} ZOKA in three equal parts at ${PARTS}, about 30 days apart.`,
+  `Payment comes after the mainnet launch: automatically from block ${blocks(PAYOUT_BLOCK)}, each reward whole, in a single payment.`,
 ];
 
 /** The lines under the Season 2 rewards table: the cap rule first. */
@@ -338,9 +339,9 @@ export const season2RewardRules: string[] = [
 /** When rewards are paid, Season 1 and Season 2 alike. No calendar dates: mainnet blocks. */
 export const paymentSchedule: string[] = [
   `Season 1: claim your reward on this page with the code we email you, from mainnet block ${blocks(CLAIM_OPENS_BLOCK)} to block ${blocks(PAYOUT_DEADLINE_BLOCK)}. It is paid whole, minutes after you claim it.`,
-  `Season 2: give your mainnet ZQ… address once, from your account page or with a report, before ${DEADLINE}, about 28 days after the launch. Payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}, once the fix has shipped.`,
+  `Season 2: give your mainnet ZQ… address once, from your account page or with a report, before ${DEADLINE}, about 28 days after the launch. Payments go out automatically from block ${blocks(PAYOUT_BLOCK)}, once the fix has shipped.`,
   `A reward not claimed, or whose address was not given, by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
-  `A Season 2 reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts, at ${PARTS}: about 30 days apart.`,
+  PAID_WHOLE,
 ];
 
 /** The claim of a Season 1 reward, step by step. */
@@ -366,7 +367,7 @@ export const season1Closed = {
 export const season2Faq: [string, string][] = [
   [
     "When am I paid?",
-    `After the mainnet launch. A Season 1 reward is paid minutes after you claim it on this page, from block ${blocks(CLAIM_OPENS_BLOCK)} to block ${blocks(PAYOUT_DEADLINE_BLOCK)}. For Season 2, give your ZQ… address from your account page before ${DEADLINE}, about 28 days after the launch: payments go out automatically from block ${blocks(PAYOUT_BLOCKS[0])}, and a reward above ${INSTALMENTS_ABOVE} ZOKA is paid in three equal parts at ${PARTS}, about 30 days apart. A reward not claimed, or whose address was not given, by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
+    `After the mainnet launch. A Season 1 reward is paid minutes after you claim it on this page, from block ${blocks(CLAIM_OPENS_BLOCK)} to block ${blocks(PAYOUT_DEADLINE_BLOCK)}. For Season 2, give your ZQ… address from your account page before ${DEADLINE}, about 28 days after the launch: payments go out automatically from block ${blocks(PAYOUT_BLOCK)}. ${PAID_WHOLE} A reward not claimed, or whose address was not given, by block ${blocks(PAYOUT_DEADLINE_BLOCK)} is forfeited.`,
   ],
   [
     "Why do I need GitHub?",

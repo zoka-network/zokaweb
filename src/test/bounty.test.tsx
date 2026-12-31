@@ -71,6 +71,8 @@ describe("bug bounty section", () => {
     expect(within(dialog).getByRole("link", { name: "Submissions paused" })).toHaveAttribute("href", "#bounty/report");
     expect(within(dialog).queryByRole("link", { name: /sign in with github/i })).not.toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(/Season 2|Season 1 \(closed\)|block 22,000/);
+    expect(dialog).toHaveTextContent("Every reward is paid whole, in a single payment");
+    expect(dialog).not.toHaveTextContent(/three equal parts|instalment|prepare release/i);
     // Season 1 rewards are claimed here, whatever the season.
     expect(within(dialog).getByRole("link", { name: "Claim a Season 1 reward" })).toHaveAttribute("href", "#bounty/claim");
     expect(within(dialog).getByRole("heading", { name: "Claim your reward." })).toBeInTheDocument();
@@ -228,7 +230,8 @@ describe("the Season 2 page", () => {
     expect(within(dialog).getByRole("heading", { name: "Claim your reward." })).toBeInTheDocument();
     const faq = within(dialog).getByText("When am I paid?").closest("details")!;
     expect(faq).toHaveTextContent("before mainnet block 20,000");
-    expect(faq).toHaveTextContent("blocks 22,000, 43,600 and 65,200");
+    expect(faq).toHaveTextContent("automatically from block 22,000. Every reward is paid whole");
+    expect(dialog).not.toHaveTextContent(/three equal parts|instalment|43,600/i);
     expect(dialog).not.toHaveTextContent(/January|February|March|2027/);
     expect(within(dialog).queryByRole("heading", { name: "Known issues." })).not.toBeInTheDocument();
     // No cap set yet: no Critical figure in the eyebrow or the glance that the cap could lower.
