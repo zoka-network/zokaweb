@@ -142,4 +142,6 @@ commit credentials. Deployment and source publication are separate actions.
 
 ## License
 
+Created and maintained by **Natosh Zoka**.
+
 [MIT](LICENSE). The bundled fonts keep their own licenses.
