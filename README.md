@@ -137,3 +137,7 @@ commit credentials. Deployment and source publication are separate actions.
 - [ZSilent desktop wallet](https://github.com/zoka-network/zsilent-core)
 - [ZKAPriv Android wallet](https://github.com/zoka-network/zkapriv)
 - [Explorer](https://github.com/zoka-network/zokaexplorer)
+
+## License
+
+[MIT](LICENSE). The bundled fonts keep their own licenses.
