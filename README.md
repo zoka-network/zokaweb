@@ -9,6 +9,8 @@ in the first quarter of 2027 with the complete post-quantum protocol.
 
 Built with Vite, React, TypeScript and Tailwind.
 
+![The home page of zoka.network](docs/images/home.png)
+
 ## Develop and verify
 
 ```sh
