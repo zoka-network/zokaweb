@@ -534,7 +534,7 @@ describe("Season 2 reports", () => {
       expect(response.status).toBe(400);
       expect((await response.json()).error).toBe("meta rejected");
     }
-    expect((await sendReport(config, cookie, { meta: { ...META, tag: "mainnet-congelado-2812/1bedb549", severity: "Not sure", ran: false } })).status).toBe(200);
+    expect((await sendReport(config, cookie, { meta: { ...META, tag: "mainnet-congelado-2812/bed812f6", severity: "Not sure", ran: false } })).status).toBe(200);
   });
 
   it("refuses plain text and messages sealed to another key, and large bodies", async () => {
