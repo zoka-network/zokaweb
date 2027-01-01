@@ -210,8 +210,8 @@ OAuth App con su secreto (1 y 4), desplegar y probar con una cuenta real.
 10. **Season 1:** generar los códigos de los ganadores, subirlos y
     mandarlos en privado (ver abajo).
 11. **Fuera de este repositorio:** el `SECURITY.md` del nodo tiene que
-    decir lo mismo que la página, y el control del congelado tiene que
-    dejar afuera `SECURITY.md` (GUION y aviso del 3/2).
+    decir lo mismo que la página, y el control del código congelado tiene
+    que dejar afuera `SECURITY.md`.
 
 Para cerrar la season antes (tope agotado): `SEASON_CLOSED = "1"` en
 `wrangler.toml` y `SEASON.closed = true` en `program.ts`, y desplegar los
